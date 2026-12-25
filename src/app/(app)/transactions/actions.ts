@@ -31,6 +31,9 @@ function refreshFinancialPages() {
   revalidatePath("/transactions/[id]", "page");
   revalidatePath("/accounts");
   revalidatePath("/accounts/[id]", "page");
+  revalidatePath("/categories");
+  revalidatePath("/categories/[id]", "page");
+  revalidatePath("/categories/[id]/edit", "page");
 }
 
 function failure(error: unknown): TransactionActionState {

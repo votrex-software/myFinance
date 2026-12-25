@@ -138,7 +138,7 @@ export async function updateTransaction(prisma: PrismaClient, userId: string, id
   return prisma.$transaction(async (tx) => {
     const previous = await lockTransaction(tx, userId, id, expectedUpdatedAt);
     const data = await prepare(tx, userId, validated, previous);
-    await tx.transactionRevision.create({ data: { transactionId: id, action: "EDIT", snapshot: snapshot(previous) } });
+    await tx.transactionRevision.create({ data: { transactionId: id, categoryId: previous.categoryId, action: "EDIT", snapshot: snapshot(previous) } });
     const updatedAt = new Date(Math.max(Date.now(), previous.updatedAt.getTime() + 1));
     return tx.transaction.update({ where: { id }, data: { ...data, updatedAt } });
   });
@@ -150,7 +150,7 @@ export async function voidTransaction(prisma: PrismaClient, userId: string, id: 
   return prisma.$transaction(async (tx) => {
     const previous = await lockTransaction(tx, userId, id, expectedUpdatedAt);
     await tx.transactionRevision.create({
-      data: { transactionId: id, action: "VOID", snapshot: { ...snapshot(previous), voidReason: trimmedReason || null } },
+      data: { transactionId: id, categoryId: previous.categoryId, action: "VOID", snapshot: { ...snapshot(previous), voidReason: trimmedReason || null } },
     });
     const updatedAt = new Date(Math.max(Date.now(), previous.updatedAt.getTime() + 1));
     return tx.transaction.update({ where: { id }, data: { voidedAt: new Date(), updatedAt } });

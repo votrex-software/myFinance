@@ -64,7 +64,7 @@ The dashboard displays fictional sample figures for June 2026; it is not
 connected to financial records. Resize the browser to preview the mobile
 navigation. Use the theme button in the header to switch light and dark modes;
 the selection is remembered in the browser. The other navigation items open
-placeholder pages, except Accounts and Transactions.
+placeholder pages, except Accounts, Transactions, and Categories.
 
 ### Accounts
 
@@ -86,12 +86,13 @@ destination. Other account details remain editable. Archiving retains balances
 and transaction history; archived accounts remain visible and are marked
 Archived. There is currently no restore option. Existing accounts receive type
 Other and an opening balance of zero when the account migration is applied.
+
 ### Transactions
 
 The Transactions page records income, expenses, and transfers. Amounts must
 be positive and respect the account currency's decimal precision; MMK amounts
 must be whole kyat. Income and expense categories are optional and must match
-the transaction type. Category management is not yet implemented. Dates are
+the transaction type. Dates are
 calendar dates in Asia/Yangon; an existing timestamp is retained when its
 calendar date is not changed.
 
@@ -118,6 +119,31 @@ same-currency transfers are preserved by the migration with an exchange rate
 of one; revisions begin with edits made after the migration. The migration
 rejects pre-existing non-finite transaction amounts rather than changing them;
 investigate such records and take a backup before resolving a migration error.
+
+### Categories
+
+Categories can be created, edited, and archived with a color and icon.
+Archiving preserves history; archived categories remain visible but cannot be
+selected for new transactions. There is no delete or restore option. A category
+type can change only while no transaction (including voids or earlier revisions),
+budget, or recurring transaction references it.
+
+The app initializes the requested income and expense defaults once per owner.
+On migration or initial provisioning, existing categories with matching type
+and case-insensitive names, including archived categories, are retained; only
+missing defaults are added. The migration ignores surrounding spaces, while
+initial provisioning ignores all surrounding whitespace. A legacy default
+category padded with tabs or other non-space whitespace may therefore receive a
+duplicate during migration; review such records without deleting their history.
+Renamed or archived defaults are not recreated.
+The migration backfills references from historical revision snapshots without
+changing those snapshots and refuses malformed or dangling references instead
+of discarding history. Back up the database before applying migrations.
+
+Category spending is the all-time sum of non-voided expenses, including
+future-dated transactions, shown separately for each currency. Income and
+transfers are excluded. The category detail page links to filtered transaction
+history, including voided entries.
 
 PostgreSQL listens only on `127.0.0.1:55432` by default. Its named Docker
 volume persists when the container stops. PostgreSQL's initialization
@@ -165,8 +191,8 @@ different owned accounts and cannot have a category.
 Budget date ranges are inclusive. Account and category deletion is restricted
 when referenced; archive fields are provided instead.
 
-The dashboard is a mock-data-only UI preview. Category management, financial
-reports, and recurrence scheduling are not implemented. Future operations must
+The dashboard is a mock-data-only UI preview. Financial reports and recurrence
+scheduling are not implemented. Future operations must
 validate input and ownership server-side, prevent new activity on archived
 accounts, preserve history, use decimal arithmetic, and handle dates in the
 configured timezone.

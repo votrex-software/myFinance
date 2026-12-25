@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
+import { defaultCategories } from "../../src/lib/categories";
 import { hashPassword } from "../../src/server/password";
 import { testDatabaseUrl } from "./test-database";
 
@@ -69,7 +70,14 @@ export default async function globalSetup() {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      await client.query(`INSERT INTO "User" ("id", "email", "updatedAt") VALUES ($1, $2, now())`, [id, email]);
+      await client.query(`INSERT INTO "User" ("id", "email", "updatedAt", "categoryDefaultsInitializedAt") VALUES ($1, $2, now(), now())`, [id, email]);
+      for (const category of defaultCategories) {
+        await client.query(
+          `INSERT INTO "Category" ("id", "userId", "name", "type", "color", "icon", "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, now())`,
+          [randomUUID(), id, category.name, category.type, category.color, category.icon],
+        );
+      }
       await client.query(
         `INSERT INTO "AuthAccount" ("id", "accountId", "providerId", "userId", "password", "updatedAt")
          VALUES ($1, $2, 'credential', $3, $4, now())`,

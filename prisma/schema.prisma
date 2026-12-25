@@ -42,6 +42,7 @@ model User {
   ownerSlot             Boolean                @unique @default(true)
   currency              String                 @default("MMK") @db.VarChar(3)
   timezone              String                 @default("Asia/Yangon")
+  categoryDefaultsInitializedAt DateTime?      @db.Timestamptz(3)
   createdAt             DateTime               @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime               @updatedAt @db.Timestamptz(3)
   accounts              Account[]
@@ -130,6 +131,8 @@ model Category {
   userId                String                 @db.Uuid
   name                  String
   type                  CategoryType
+  color                 String                 @default("#64748b") @db.VarChar(7)
+  icon                  String                 @default("circle") @db.VarChar(32)
   archivedAt            DateTime?              @db.Timestamptz(3)
   createdAt             DateTime               @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime               @updatedAt @db.Timestamptz(3)
@@ -137,6 +140,7 @@ model Category {
   transactions          Transaction[]
   budgets               Budget[]
   recurringTransactions RecurringTransaction[]
+  revisions             TransactionRevision[]
 
   @@unique([id, userId])
   @@index([userId])
@@ -175,12 +179,15 @@ model Transaction {
 model TransactionRevision {
   id            String      @id @default(uuid()) @db.Uuid
   transactionId String      @db.Uuid
+  categoryId    String?     @db.Uuid
   action        String
   snapshot      Json
   createdAt     DateTime    @default(now()) @db.Timestamptz(3)
   transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category      Category?   @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([transactionId, createdAt])
+  @@index([categoryId])
 }
 
 model Budget {
