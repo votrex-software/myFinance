@@ -9,9 +9,9 @@ import { paymentMethods, paymentMethodSchema, type PaymentInput } from "@/lib/pa
 type ExistingPayment = PaymentInput & { id: string; updatedAt: string };
 const field = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
-export function PaymentForm({ debtId, currency, today, requestId, payment }: { debtId: string; currency: string; today?: string; requestId?: string; payment?: ExistingPayment }) {
+export function PaymentForm({ debtId, currency, today, requestId, payment, defaultPaymentMethod }: { debtId: string; currency: string; today?: string; requestId?: string; payment?: ExistingPayment; defaultPaymentMethod?: PaymentInput["paymentMethod"] }) {
   const id = useId();
-  const [values, setValues] = useState<PaymentInput>(payment ?? { amount: "", paymentDate: today ?? "", paymentMethod: "CASH", referenceNumber: "", notes: "" });
+  const [values, setValues] = useState<PaymentInput>(payment ?? { amount: "", paymentDate: today ?? "", paymentMethod: defaultPaymentMethod ?? "CASH", referenceNumber: "", notes: "" });
   const [state, action, pending] = useActionState(payment ? updatePaymentAction.bind(null, debtId, payment.id) : createPaymentAction.bind(null, debtId), { error: "" });
   function change(name: Exclude<keyof PaymentInput, "paymentMethod">, value: string) {
     setValues((current) => ({ ...current, [name]: value }));

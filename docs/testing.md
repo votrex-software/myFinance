@@ -21,6 +21,9 @@ npm run build
 
 The suites create and remove test-only records in the disposable database.
 Cleanup temporarily disables the reminder, revision, debt, and payment guards inside a
-database transaction, so the test database role must own those tables. The
+database transaction, so the test database role must own those tables. Owner
+settings and receipt records cascade when the test owner/payment is removed.
+The application enforces a single owner slot; isolation tests clean up the first
+owner before creating the next. The
 migration test uses a temporary schema and rolls it back. Do not run the suites
 concurrently.

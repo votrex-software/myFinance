@@ -2,6 +2,7 @@ import { Prisma, type DebtPayment, type PrismaClient } from "../generated/prisma
 import { databaseDate, dateValue } from "../lib/debts";
 import { paymentSchema, type PaymentInput } from "../lib/payments";
 import { validMoney } from "../lib/transactions";
+import { issueReceipt } from "./receipts";
 import { cancelRemindersIfPaid } from "./reminders";
 
 export class PaymentError extends Error {}
@@ -81,6 +82,7 @@ export async function createPayment(prisma: PrismaClient, userId: string, debtId
       paymentDate: databaseDate(data.paymentDate), paymentMethod: data.paymentMethod,
       referenceNumber: data.referenceNumber || null, notes: data.notes || null,
     } });
+    await issueReceipt(tx, userId, payment.id);
     await cancelRemindersIfPaid(tx, userId, debtId);
     return payment;
   });

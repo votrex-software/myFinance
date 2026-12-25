@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 const fieldClass = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring read-only:bg-muted";
 
-export function AccountForm({ account }: { account?: AccountInput & { id: string; hasHistory: boolean } }) {
+export function AccountForm({ account, defaultCurrency }: { account?: AccountInput & { id: string; hasHistory: boolean }; defaultCurrency?: string }) {
   const formId = useId();
   const [state, action, pending] = useActionState(
     account ? updateAccountAction.bind(null, account.id) : createAccountAction,
@@ -16,7 +16,7 @@ export function AccountForm({ account }: { account?: AccountInput & { id: string
   );
   const [name, setName] = useState(account?.name ?? "");
   const [type, setType] = useState<AccountInput["type"]>(account?.type ?? "CASH");
-  const [currency, setCurrency] = useState(account?.currency ?? "MMK");
+  const [currency, setCurrency] = useState(account?.currency ?? defaultCurrency ?? "MMK");
   const [openingBalance, setOpeningBalance] = useState(account?.openingBalance ?? "0");
 
   return (

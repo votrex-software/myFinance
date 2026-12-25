@@ -9,6 +9,7 @@ import { paymentMethods } from "@/lib/payments";
 import { prisma } from "@/server/db";
 import { getDebt } from "@/server/debts";
 import { getPayment } from "@/server/payments";
+import { getReceiptForPayment } from "@/server/receipts";
 import { requireSession } from "@/server/require-session";
 
 export default function PaymentPage({ params }: { params: Promise<{ id: string; paymentId: string }> }) {
@@ -19,7 +20,11 @@ async function PaymentDetails({ params }: { params: Promise<{ id: string; paymen
   const session = await requireSession();
   const { id, paymentId } = await params;
   if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(paymentId).success) notFound();
-  const [debt, payment] = await Promise.all([getDebt(prisma, session.user.id, id), getPayment(prisma, session.user.id, id, paymentId)]);
+  const [debt, payment, receipt] = await Promise.all([
+    getDebt(prisma, session.user.id, id),
+    getPayment(prisma, session.user.id, id, paymentId),
+    getReceiptForPayment(prisma, session.user.id, paymentId),
+  ]);
   if (!debt || !payment) notFound();
   return <div className="max-w-3xl space-y-7 py-8">
     <Link href={`/debts/${id}`} className="text-sm underline">← Debt and payments</Link>
@@ -30,6 +35,7 @@ async function PaymentDetails({ params }: { params: Promise<{ id: string; paymen
       <div><dt className="text-muted-foreground">Payment method</dt><dd>{paymentMethods[payment.paymentMethod]}</dd></div>
       <div><dt className="text-muted-foreground">Reference number</dt><dd className="break-words">{payment.referenceNumber || "Not set"}</dd></div>
       <div><dt className="text-muted-foreground">Notes</dt><dd className="break-words whitespace-pre-wrap">{payment.notes || "Not set"}</dd></div>
+      <div><dt className="text-muted-foreground">Receipt</dt><dd>{receipt ? <Link href={`/debts/${id}/payments/${paymentId}/receipt`} className="font-mono underline">{receipt.receiptNumber}</Link> : "No receipt generated"}</dd></div>
     </dl>
     {!payment.voidedAt && <VoidPayment debtId={id} id={paymentId} updatedAt={payment.updatedAt.toISOString()} />}
     <section className="space-y-3"><h2 className="text-xl font-semibold">Revision history</h2>{payment.revisions.length === 0 ? <p className="text-sm text-muted-foreground">No revisions yet.</p> : payment.revisions.map((revision) => <details key={revision.id} className="rounded-xl border p-4"><summary className="cursor-pointer text-sm">{revision.action === "EDIT" ? "Edited" : "Voided"} · {revision.createdAt.toISOString()}</summary><pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(revision.snapshot, null, 2)}</pre></details>)}</section>

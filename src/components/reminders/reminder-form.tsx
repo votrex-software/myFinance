@@ -9,9 +9,9 @@ import { reminderLabels, reminderTypes, type ReminderInput } from "@/lib/reminde
 type ExistingReminder = ReminderInput & { id: string; debtId: string; updatedAt: string };
 const field = "block h-11 w-full rounded-lg border bg-background px-3 text-sm";
 
-export function ReminderForm({ reminder, requestId, debts, selectedDebt, today }: {
+export function ReminderForm({ reminder, requestId, debts, selectedDebt, today, reminderDaysBefore }: {
   reminder?: ExistingReminder; requestId?: string; debts?: { id: string; title: string; contact: { name: string } }[];
-  selectedDebt?: string; today: string;
+  selectedDebt?: string; today: string; reminderDaysBefore?: number;
 }) {
   const id = useId();
   const [state, action, pending] = useActionState(reminder ? updateReminderAction.bind(null, reminder.id, reminder.debtId) : createReminderAction, { error: "" });
@@ -23,7 +23,7 @@ export function ReminderForm({ reminder, requestId, debts, selectedDebt, today }
     <label className="block space-y-2 text-sm" htmlFor={`${id}-type`}>Reminder type<select id={`${id}-type`} name="reminderType" defaultValue={reminder?.reminderType ?? "CUSTOM"} className={field}>{reminderTypes.map((type) => <option value={type} key={type}>{reminderLabels[type]}</option>)}</select></label>
     <label className="block space-y-2 text-sm" htmlFor={`${id}-date`}>Reminder date<input id={`${id}-date`} name="reminderDate" type="date" required defaultValue={reminder?.reminderDate ?? today} className={field} /></label>
     <label className="block space-y-2 text-sm" htmlFor={`${id}-message`}>Message<textarea id={`${id}-message`} name="message" required maxLength={1000} defaultValue={reminder?.message ?? ""} className={`${field} h-24 py-2`} /></label>
-    <p className="text-xs text-muted-foreground">Dates use Asia/Yangon. Due-date types must be before, on, or after the debt&apos;s due date as selected. Custom reminders do not require a due date.</p>
+    <p className="text-xs text-muted-foreground">Dates use Asia/Yangon. Due-date types must be before, on, or after the debt&apos;s due date as selected. Custom reminders do not require a due date.{reminderDaysBefore ? ` Your notification schedule defaults to ${reminderDaysBefore} day${reminderDaysBefore === 1 ? "" : "s"} before the due date.` : ""}</p>
     {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
     <div className="flex items-center gap-4"><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save reminder"}</Button><Link href={reminder ? `/reminders/${reminder.id}` : "/reminders"} className="text-sm underline">Cancel</Link></div>
   </form>;

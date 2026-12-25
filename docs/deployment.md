@@ -105,6 +105,11 @@ named volume persists across ordinary container restarts and `stop`.
 
 ## Backup, verification, and restore
 
+The in-app **Settings → Backup & Data** page can download an owner-scoped JSON
+application data export (ledger data, settings, receipts, and integrity digest;
+it excludes auth credentials and sessions) and existing CSV/PDF reports. That
+export is not a full database backup and the application has no restore
+feature. Use the PostgreSQL procedure below for complete backups and recovery.
 Backups are manual: no scheduler is configured. The following Bash commands
 create a PostgreSQL custom-format backup in the host's `backups/` directory:
 

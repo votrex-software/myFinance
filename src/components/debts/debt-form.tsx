@@ -10,12 +10,12 @@ type ContactOption = { id: string; name: string };
 type ExistingDebt = DebtEditInput & { id: string; updatedAt: string };
 const field = "h-11 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
-export function DebtForm({ debt, requestId, contacts, today }: { debt?: ExistingDebt; requestId?: string; contacts?: ContactOption[]; today?: string }) {
+export function DebtForm({ debt, requestId, contacts, today, defaults }: { debt?: ExistingDebt; requestId?: string; contacts?: ContactOption[]; today?: string; defaults?: { debtType?: "RECEIVABLE" | "PAYABLE"; currency?: string; dueDate?: string } }) {
   const id = useId();
   const [state, action, pending] = useActionState(debt ? updateDebtAction.bind(null, debt.id) : createDebtAction, { error: "" });
   const [values, setValues] = useState({
-    contactId: "", debtType: "RECEIVABLE", principalAmount: "", currency: "MMK",
-    title: debt?.title ?? "", startDate: debt?.startDate ?? today ?? "", dueDate: debt?.dueDate ?? "", notes: debt?.notes ?? "",
+    contactId: "", debtType: defaults?.debtType ?? "RECEIVABLE", principalAmount: "", currency: defaults?.currency ?? "MMK",
+    title: debt?.title ?? "", startDate: debt?.startDate ?? today ?? "", dueDate: debt?.dueDate ?? defaults?.dueDate ?? "", notes: debt?.notes ?? "",
   });
   function change(name: keyof typeof values, value: string) {
     setValues((current) => ({ ...current, [name]: value }));

@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from 
 import { navigation } from "@/lib/navigation";
 import { Sidebar } from "./sidebar";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { updateHeaderThemeAction } from "@/app/(app)/settings/actions";
 
 function subscribeToMount() {
   return () => {};
@@ -50,7 +51,11 @@ export function Header() {
           aria-label="Dark mode"
           aria-pressed={mounted ? resolvedTheme === "dark" : undefined}
           disabled={!mounted}
-          onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+          onClick={() => {
+            const next = resolvedTheme === "dark" ? "light" : "dark";
+            setTheme(next);
+            void updateHeaderThemeAction(next === "dark" ? "DARK" : "LIGHT");
+          }}
         >
           <Moon aria-hidden="true" className="size-[18px] dark:hidden" />
           <Sun aria-hidden="true" className="hidden size-[18px] dark:block" />

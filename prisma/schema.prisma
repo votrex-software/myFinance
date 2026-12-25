@@ -67,12 +67,42 @@ enum ReminderStatus {
   CANCELLED
 }
 
+enum DateFormat {
+  DD_MM_YYYY
+  MM_DD_YYYY
+  YYYY_MM_DD
+}
+
+enum AppLanguage {
+  EN
+  MY
+}
+
+enum ThemePreference {
+  LIGHT
+  DARK
+  SYSTEM
+}
+
+enum DebtInterestPreference {
+  NONE
+  FIXED
+  MONTHLY
+  ANNUAL
+}
+
+enum InterestCalculationMethod {
+  SIMPLE
+  COMPOUND
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   email                 String                 @unique
   name                  String                 @default("Owner")
   emailVerified         Boolean                @default(false)
   image                 String?
+  phoneNumber           String?
   ownerSlot             Boolean                @unique @default(true)
   currency              String                 @default("MMK") @db.VarChar(3)
   timezone              String                 @default("Asia/Yangon")
@@ -89,6 +119,9 @@ model User {
   contacts              Contact[]
   debts                 Debt[]
   reminders             Reminder[]
+  settings              UserSettings?
+  paymentReceipts       PaymentReceipt[]
+  receiptCounters       ReceiptCounter[]
 }
 
 model Contact {
@@ -171,8 +204,67 @@ model DebtPayment {
   updatedAt       DateTime              @updatedAt @db.Timestamptz(3)
   debt            Debt                  @relation(fields: [debtId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
   revisions       DebtPaymentRevision[]
+  receipt         PaymentReceipt?
 
   @@index([debtId, userId, currency, paymentDate])
+}
+
+model UserSettings {
+  id                           String                   @id @default(uuid()) @db.Uuid
+  userId                       String                   @unique @db.Uuid
+  dateFormat                   DateFormat               @default(DD_MM_YYYY)
+  language                     AppLanguage              @default(EN)
+  theme                        ThemePreference          @default(SYSTEM)
+  defaultDebtType              DebtType                 @default(RECEIVABLE)
+  defaultInterestType          DebtInterestPreference   @default(NONE)
+  defaultInterestRate          Decimal?                 @db.Decimal
+  interestCalculationMethod    InterestCalculationMethod @default(SIMPLE)
+  allowOverpayment             Boolean                  @default(false)
+  defaultDueDateDays           Int?
+  enableDueDateReminders       Boolean                  @default(true)
+  reminderDaysBefore           Int                      @default(1)
+  enableDueTodayNotification   Boolean                  @default(true)
+  enableOverdueNotification    Boolean                  @default(true)
+  defaultPaymentMethod         PaymentMethod            @default(CASH)
+  receiptPrefix                String                   @default("PAY") @db.VarChar(12)
+  autoGenerateReceiptNumber    Boolean                  @default(true)
+  receiptDisplayName           String?
+  receiptContactInformation    String?
+  receiptFooterMessage         String?
+  autoLogoutMinutes            Int                      @default(240)
+  lastDataExportAt             DateTime?                @db.Timestamptz(3)
+  createdAt                    DateTime                 @default(now()) @db.Timestamptz(3)
+  updatedAt                    DateTime                 @updatedAt @db.Timestamptz(3)
+  user                         User                     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+}
+
+model PaymentReceipt {
+  id                 String      @id @default(uuid()) @db.Uuid
+  paymentId          String      @unique @db.Uuid
+  userId             String      @db.Uuid
+  receiptNumber      String
+  prefix             String      @db.VarChar(12)
+  displayName        String?
+  contactInformation String?
+  footerMessage      String?
+  issuedAt           DateTime    @default(now()) @db.Timestamptz(3)
+  createdAt          DateTime    @default(now()) @db.Timestamptz(3)
+  payment            DebtPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  user               User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([userId, receiptNumber])
+  @@index([userId, issuedAt])
+}
+
+model ReceiptCounter {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  prefix String @db.VarChar(12)
+  period String @db.VarChar(8)
+  value  Int    @default(0)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([userId, prefix, period])
 }
 
 model DebtPaymentRevision {

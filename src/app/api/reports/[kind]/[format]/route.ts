@@ -6,6 +6,7 @@ import { assertSecureTransport, auth } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { reportContacts, reportDebts, reportPayments, reportSummary } from "@/server/reports";
 import { reportPdf, UnsupportedReportTextError } from "@/server/report-pdf";
+import { validateSessionActivity } from "@/server/sessions";
 
 const privateHeaders = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
 
@@ -23,7 +24,7 @@ async function dataset(tx: Prisma.TransactionClient, userId: string, kind: Repor
 export async function GET(request: NextRequest, { params }: { params: Promise<{ kind: string; format: string }> }) {
   assertSecureTransport();
   const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return error("Authentication required.", 401);
+  if (!session || !(await validateSessionActivity(prisma, session))) return error("Authentication required.", 401);
   const { kind: rawKind, format } = await params;
   const kind = reportKindSchema.safeParse(rawKind);
   if (!kind.success || !["csv", "pdf"].includes(format)) return error("Unsupported report or export format.", 404);

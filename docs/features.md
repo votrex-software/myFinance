@@ -5,7 +5,8 @@
 The dashboard displays the signed-in owner's actual debt ledger, with empty
 states when there is no data. Resize the browser to preview mobile navigation.
 Use the theme button in the header to switch light and dark modes; the selection
-is remembered in the browser. Settings remains a placeholder.
+is saved to your settings and also remembered in the browser. The Settings
+section is available at `/settings`.
 
 ## Debt dashboard
 
@@ -231,6 +232,60 @@ The notification center displays debt due dates and reminder states in the app.
 There is no unread/read tracking or background scheduler in this phase: dates
 are evaluated when pages are opened. No email, SMS, push, or external messages
 are sent, and no notification provider or scheduler configuration is required.
+
+## Settings
+
+Open **Settings** from the navigation; it has Profile, General, Debt Preferences,
+Notifications, Payment & Receipt, Security, Backup & Data, and About sections.
+Forms show saving, success, error, and unsaved-change states. Validation and
+ownership checks run on the server; the client never supplies an owner ID.
+
+- **Profile**: edit full name, optional phone number, and optional photo. Email
+  is the protected sign-in identifier and is read-only here. Photos are PNG,
+  JPEG, or WebP, up to 512 KB, stored as a data URL on the owner record.
+- **General**: default currency (MMK by default), IANA timezone (Asia/Yangon by
+  default), date format (DD/MM/YYYY, MM/DD/YYYY, or YYYY-MM-DD), language
+  (English; Myanmar is stored as a prepared localization preference but interface
+  text remains English), and theme (Light, Dark, or System). Theme previews
+  immediately and is saved. The selected currency becomes the default on new
+  accounts and debts; existing records are never converted. Selected timezone and
+  date format apply to settings and receipt timestamps; existing ledger calendar
+  rules (due dates, reminders, reports) remain on Asia/Yangon for consistency.
+- **Debt Preferences**: defaults for newly created debts only—debt direction,
+  interest type/rate and calculation method, default due date (none, 7, 15, 30,
+  or custom days), and overpayment preference. Updating preferences never changes
+  existing debts. The current debt engine still supports **no-interest debts
+  only**; interest fields are validated and stored for future use but are not
+  applied to calculations. Overpayment is disabled in the engine, so enabling it
+  is rejected by server validation.
+- **Notifications**: in-app due-date reminder toggle, default reminder schedule
+  (1, 3, 7, or custom days before due date), due-today and overdue toggles.
+  Preferences control which sections appear in the notification center. There is
+  no background scheduler or email/SMS/push delivery; paid debts are excluded and
+  dates continue to use Asia/Yangon.
+- **Payment & Receipt**: default payment method for new payments, receipt prefix
+  (1–12 uppercase letters/digits/hyphens, default PAY), automatic receipt number
+  generation, display name, contact information, and footer message. When
+  enabled, each new payment receives a unique receipt number such as
+  `PAY-20261225-0001` allocated atomically per owner, prefix, and period. Each
+  receipt snapshots the settings at issue time; later setting changes do not
+  alter historical receipts or payments. Receipts can be previewed and printed
+  from a payment's detail page, including a VOIDED marker for voided payments.
+- **Security**: change password after verifying the current password (Argon2id,
+  15–128 characters, must differ from current; other sessions are revoked),
+  choose auto-logout after 15, 30, 60, or 240 minutes of inactivity (enforced on
+  the server for authenticated pages and report/export requests), view account
+  and session activity (creation date, last sign-in, current session), and sign
+  out securely. Tokens and password hashes are never displayed.
+- **Backup & Data**: download an owner-scoped JSON application data export with
+  format/version metadata and a SHA-256 integrity digest, or the existing
+  CSV/PDF reports. The JSON download excludes passwords, sessions, and database
+  internals. No in-app restore is available: restoring uploaded files could
+  corrupt financial history. Use the documented PostgreSQL backup and restore
+  procedure in [deployment.md](deployment.md).
+- **About**: application name, version, environment, technology stack, safe
+  migration count/latest migration name, and copyright. Connection strings,
+  secrets, and infrastructure details are never shown.
 
 ## Current scope
 
