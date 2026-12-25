@@ -10,16 +10,22 @@ export type ReminderRow = Reminder & { debtTitle: string; contactName: string; d
 type ReminderView = "all" | "upcoming" | "overdue" | "history";
 
 async function lockDebt(tx: Prisma.TransactionClient, userId: string, debtId: string): Promise<LockedDebt> {
-  const [debt] = await tx.$queryRaw<LockedDebt[]>`
+  const [debt] = await tx.$queryRaw<Omit<LockedDebt, "outstanding">[]>`
     SELECT d."dueDate", d."archivedAt",
-      d."principalAmount" > COALESCE((SELECT SUM(p."amount") FROM "DebtPayment" p
-        WHERE p."debtId" = d."id" AND p."userId" = d."userId" AND p."voidedAt" IS NULL), 0) AS outstanding,
       (d."interestType" = 'NONE' AND d."interestRate" IS NULL) AS supported
     FROM "Debt" d WHERE d."id" = ${debtId}::uuid AND d."userId" = ${userId}::uuid FOR UPDATE OF d
   `;
   if (!debt) throw new ReminderError("Debt not found.");
   if (!debt.supported) throw new ReminderError("This debt's interest configuration is not supported.");
-  return debt;
+  // Read payments after acquiring the lock so a waited-on payment is visible.
+  const [balance] = await tx.$queryRaw<{ outstanding: boolean }[]>`
+    SELECT d."principalAmount" > COALESCE(SUM(p."amount"), 0) AS outstanding
+    FROM "Debt" d LEFT JOIN "DebtPayment" p ON p."debtId" = d."id"
+      AND p."userId" = d."userId" AND p."voidedAt" IS NULL
+    WHERE d."id" = ${debtId}::uuid AND d."userId" = ${userId}::uuid GROUP BY d."id"
+  `;
+  if (!balance) throw new Error("Debt disappeared while checking reminders.");
+  return { ...debt, outstanding: balance.outstanding };
 }
 
 function validate(input: ReminderInput, debt: LockedDebt) {
@@ -68,7 +74,7 @@ export async function createReminder(prisma: PrismaClient, userId: string, debtI
     const debt = await lockDebt(tx, userId, debtId);
     const data = validate(input, debt);
     return tx.reminder.create({ data: { ...(id ? { id } : {}), userId, debtId, ...data, reminderDate: databaseDate(data.reminderDate) } });
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }
 
 async function lockReminder(tx: Prisma.TransactionClient, userId: string, debtId: string, id: string, version: string) {
@@ -85,7 +91,7 @@ export async function updateReminder(prisma: PrismaClient, userId: string, debtI
     const { debt, reminder } = await lockReminder(tx, userId, debtId, id, version);
     const data = validate(input, debt);
     await tx.reminder.update({ where: { id }, data: { ...data, reminderDate: databaseDate(data.reminderDate), updatedAt: new Date(Math.max(Date.now(), reminder.updatedAt.getTime() + 1)) } });
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }
 
 export async function finishReminder(prisma: PrismaClient, userId: string, debtId: string, id: string, version: string, status: Extract<ReminderStatus, "COMPLETED" | "CANCELLED">) {
@@ -97,7 +103,7 @@ export async function finishReminder(prisma: PrismaClient, userId: string, debtI
       status, updatedAt: now, completedAt: status === "COMPLETED" ? now : null,
       cancellationReason: status === "CANCELLED" ? "Cancelled by user" : null,
     } });
-  });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
 }
 
 export async function cancelDueDateReminders(tx: Prisma.TransactionClient, userId: string, debtId: string) {

@@ -6,7 +6,7 @@ import { testDatabaseUrl } from "../../tests/support/test-database";
 import { createContact } from "./contacts";
 import { createDebt, deleteDebt, getDebt, updateDebt } from "./debts";
 import { createPayment, updatePayment, voidPayment } from "./payments";
-import { createReminder, finishReminder, getReminder, listReminders, updateReminder } from "./reminders";
+import { cancelRemindersIfPaid, createReminder, finishReminder, getReminder, listReminders, updateReminder } from "./reminders";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
 let userId = "", debtId = "";
@@ -120,6 +120,43 @@ describe("reminder management", () => {
       expect(reminder.reason.message).toContain("paid debt");
     }
     expect(await listReminders(prisma, userId, { view: "upcoming" })).toEqual([]);
+  });
+
+  it("rechecks the balance after waiting for a concurrent final payment", async () => {
+    let release!: () => void;
+    let ready!: () => void;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    const locked = new Promise<void>((resolve) => { ready = resolve; });
+    const holder = prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Debt" WHERE "id" = ${debtId}::uuid FOR UPDATE`;
+      await tx.debtPayment.create({ data: {
+        userId, debtId, currency: "MMK", amount: "100", paymentDate: new Date("2099-01-01T00:00:00.000Z"), paymentMethod: "CASH",
+      } });
+      await cancelRemindersIfPaid(tx, userId, debtId);
+      ready();
+      await hold;
+    }, { timeout: 10000 });
+    await Promise.race([locked, holder]);
+    const attempt = Promise.allSettled([createReminder(prisma, userId, debtId, custom)]);
+    try {
+      let waiting = false;
+      for (let i = 0; i < 100 && !waiting; i++) {
+        const [row] = await prisma.$queryRaw<{ waiting: boolean }[]>`
+          SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+            AND wait_event_type = 'Lock' AND query LIKE '%FOR UPDATE OF d%') AS waiting
+        `;
+        waiting = row.waiting;
+        if (!waiting) await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(waiting).toBe(true);
+    } finally {
+      release();
+      await holder;
+    }
+    const [result] = await attempt;
+    expect(result.status).toBe("rejected");
+    if (result.status === "rejected") expect(result.reason.message).toContain("paid debt");
+    expect(await listReminders(prisma, userId)).toEqual([]);
   });
 
   it("serializes due-date changes against creating a due-based reminder", async () => {

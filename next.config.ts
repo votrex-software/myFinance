@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/api/reports/*": ["./src/assets/fonts/NotoSansMyanmar.ttf"],
+  },
   async headers() {
     return [{
       source: "/:path*",
