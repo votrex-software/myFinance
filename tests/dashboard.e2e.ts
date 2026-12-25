@@ -29,7 +29,7 @@ test("mobile navigation opens, navigates, and closes", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Navigation" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("link", { name: "Accounts" }).click();
-  await expect(page.getByRole("heading", { name: "Accounts is coming later" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Accounts", exact: true })).toBeVisible();
   await expect(dialog).not.toBeVisible();
 });
 

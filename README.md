@@ -64,7 +64,29 @@ The dashboard displays fictional sample figures for June 2026; it is not
 connected to financial records. Resize the browser to preview the mobile
 navigation. Use the theme button in the header to switch light and dark modes;
 the selection is remembered in the browser. The other navigation items open
-placeholder pages.
+placeholder pages, except Accounts.
+
+### Accounts
+
+The Accounts page creates and edits cash, bank, savings, credit-card, and
+other accounts. Each has a supported ISO currency code (MMK by default) and a
+signed opening balance; use a negative amount for an existing debt. MMK uses
+whole kyat. Other currencies use their standard decimal precision as provided
+by the runtime's currency data. Opening balances support up to 24 whole digits.
+
+Balances are calculated exactly as opening balance plus income and incoming
+transfers, minus expenses and outgoing transfers. Every stored transaction is
+treated as posted, including future-dated transactions; recurring templates
+do not affect balances until they become transactions. Transfers appear in
+both accounts. No currency conversion or cross-currency totals are performed.
+
+Currency and opening balance can only be changed before any transaction or
+recurring transaction references the account, including as a transfer
+destination. Other account details remain editable. Archiving retains balances
+and transaction history; archived accounts remain visible and are marked
+Archived. There is currently no restore option. Existing accounts receive type
+Other and an opening balance of zero when the account migration is applied.
+Transaction creation and transfer entry are not part of this phase.
 
 PostgreSQL listens only on `127.0.0.1:55432` by default. Its named Docker
 volume persists when the container stops. PostgreSQL's initialization
@@ -111,7 +133,8 @@ different owned accounts of the same currency and cannot have a category.
 Budget date ranges are inclusive. Account and category deletion is restricted
 when referenced; archive fields are provided instead.
 
-The dashboard is a mock-data-only UI preview. Financial operations,
-category/type matching, and recurrence scheduling are not implemented. Future
-operations must validate input and ownership server-side, preserve history,
-use decimal arithmetic, and handle dates in the configured timezone.
+The dashboard is a mock-data-only UI preview. Transaction entry, category/type
+matching, and recurrence scheduling are not implemented. Future operations
+must validate input and ownership server-side, prevent new activity on
+archived accounts, preserve history, use decimal arithmetic, and handle dates
+in the configured timezone.

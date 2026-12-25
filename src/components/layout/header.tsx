@@ -19,7 +19,7 @@ export function Header() {
   const { resolvedTheme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const mounted = useSyncExternalStore(subscribeToMount, () => true, () => false);
-  const currentPage = navigation.find((item) => item.href === pathname)?.label ?? "MyFinance";
+  const currentPage = navigation.find((item) => item.href === pathname || (item.href !== "/" && pathname.startsWith(`${item.href}/`)))?.label ?? "MyFinance";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur-md sm:px-7 lg:px-10">
@@ -42,7 +42,7 @@ export function Header() {
       <div className="flex items-center gap-3">
         <span className="hidden items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
           <span className="size-1.5 rounded-full bg-emerald-500" />
-          Sample workspace
+          Private workspace
         </span>
         <Button
           variant="ghost"

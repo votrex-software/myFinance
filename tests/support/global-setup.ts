@@ -17,7 +17,12 @@ export default async function globalSetup() {
 
   async function cleanup() {
     try {
-      if (ownerId) await pool.query(`DELETE FROM "User" WHERE "id" = $1`, [ownerId]);
+      if (ownerId) {
+        await pool.query(`DELETE FROM "Transaction" WHERE "userId" = $1`, [ownerId]);
+        await pool.query(`DELETE FROM "RecurringTransaction" WHERE "userId" = $1`, [ownerId]);
+        await pool.query(`DELETE FROM "Account" WHERE "userId" = $1`, [ownerId]);
+        await pool.query(`DELETE FROM "User" WHERE "id" = $1`, [ownerId]);
+      }
       if (attemptedSignupEmail) {
         await pool.query(`DELETE FROM "User" WHERE "email" = $1`, [attemptedSignupEmail]);
       }

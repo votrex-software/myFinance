@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Header } from "./header";
 import { Sidebar } from "./sidebar";
 
@@ -8,10 +9,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-border lg:block">
-        <Sidebar />
+        <Suspense fallback={<div className="h-full bg-card" />}><Sidebar /></Suspense>
       </aside>
       <div className="min-w-0 lg:pl-64">
-        <Header />
+        <Suspense fallback={<div className="h-16 border-b border-border" />}><Header /></Suspense>
         <main id="main-content" className="mx-auto max-w-[1600px] px-4 pb-12 sm:px-7 lg:px-10">
           {children}
         </main>

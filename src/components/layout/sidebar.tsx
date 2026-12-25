@@ -26,7 +26,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </div>
       <nav aria-label="Main navigation" className="space-y-1">
         {navigation.map(({ label, href, icon: Icon }) => {
-          const active = pathname === href;
+          const active = pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
           return (
             <Link
               key={href}
@@ -51,9 +51,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <div className="mt-auto pb-5 pt-8">
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
           <Sparkles aria-hidden="true" className="mb-3 size-4 text-emerald-700 dark:text-emerald-400" />
-          <p className="text-sm font-semibold">Just a preview</p>
+          <p className="text-sm font-semibold">Dashboard preview</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Numbers shown are sample data, not your finances.
+            Dashboard figures are sample data, not your finances.
           </p>
         </div>
       </div>
