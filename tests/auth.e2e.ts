@@ -26,6 +26,8 @@ test("protected pages and APIs reject anonymous access", async ({ page, request 
   await page.goto("/transactions");
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await page.goto("/budgets");
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test("public signup is disabled before and after provisioning", async ({ request }) => {

@@ -39,7 +39,7 @@ test("creates, revises, and voids a cross-currency transfer", async ({ page }) =
     await expect(page.getByText("4,000 MMK", { exact: true })).toBeVisible();
     await page.getByText(/^Edited ·/).click();
     await expect(page.getByText(/"destinationAmount": "21005"/)).toBeVisible();
-    await page.getByText("Void transaction", { exact: true }).click();
+    await page.getByText("Delete transaction", { exact: true }).click();
     await page.getByRole("textbox", { name: "Reason (optional)" }).fill("Duplicate");
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Confirm void" }).click();

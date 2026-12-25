@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { debtCreateSchema, debtEditSchema } from "@/lib/debts";
-import { archiveDebt, createDebt, DebtError, updateDebt } from "@/server/debts";
+import { archiveDebt, createDebt, DebtError, deleteDebt, updateDebt } from "@/server/debts";
 import { prisma } from "@/server/db";
 import { requireSession } from "@/server/require-session";
 
@@ -52,4 +52,13 @@ export async function archiveDebtAction(id: string): Promise<DebtActionState> {
   try { await archiveDebt(prisma, session.user.id, id); } catch (error) { return failure(error); }
   refresh();
   redirect(`/debts/${id}`);
+}
+
+export async function deleteDebtAction(id: string): Promise<DebtActionState> {
+  const session = await requireSession();
+  if (!z.uuid().safeParse(id).success) return { error: "Debt not found." };
+  let result: "archived" | "deleted";
+  try { result = await deleteDebt(prisma, session.user.id, id); } catch (error) { return failure(error); }
+  refresh();
+  redirect(result === "archived" ? `/debts/${id}` : "/debts");
 }

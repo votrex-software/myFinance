@@ -9,7 +9,7 @@ export function VoidTransaction({ id, updatedAt }: { id: string; updatedAt: stri
   const [state, action, pending] = useActionState(voidTransactionAction.bind(null, id), { error: "" });
   return (
     <details className="rounded-2xl border border-border bg-card p-5">
-      <summary className="cursor-pointer text-sm font-medium">Void transaction</summary>
+      <summary className="cursor-pointer text-sm font-medium">Delete transaction</summary>
       <p className="mt-3 text-sm text-muted-foreground">Voiding removes its effect from balances but retains the transaction and its history. It cannot be undone.</p>
       <form action={action} className="mt-4 space-y-3" onSubmit={(event) => {
         if (!window.confirm("Void this transaction? Its balance effects will be removed.")) event.preventDefault();

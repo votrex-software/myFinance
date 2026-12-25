@@ -103,3 +103,25 @@ export async function archiveCategory(prisma: PrismaClient, userId: string, id: 
   });
   if (!result.count) throw new CategoryError("Category not found or already archived.");
 }
+
+export async function deleteCategory(prisma: PrismaClient, userId: string, id: string) {
+  return prisma.$transaction(async (tx) => {
+    const [category] = await tx.$queryRaw<{ archivedAt: Date | null }[]>`
+      SELECT "archivedAt" FROM "Category" WHERE "id" = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
+    `;
+    if (!category) throw new CategoryError("Category not found.");
+    const [history] = await tx.$queryRaw<{ exists: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM "Transaction" WHERE "userId" = ${userId}::uuid AND "categoryId" = ${id}::uuid)
+        OR EXISTS (SELECT 1 FROM "TransactionRevision" WHERE "categoryId" = ${id}::uuid)
+        OR EXISTS (SELECT 1 FROM "RecurringTransaction" WHERE "userId" = ${userId}::uuid AND "categoryId" = ${id}::uuid)
+        OR EXISTS (SELECT 1 FROM "Budget" WHERE "userId" = ${userId}::uuid AND "categoryId" = ${id}::uuid) AS "exists"
+    `;
+    if (history.exists) {
+      if (category.archivedAt) throw new CategoryError("This category has history and is already archived.");
+      await tx.category.update({ where: { id }, data: { archivedAt: new Date() } });
+      return "archived" as const;
+    }
+    await tx.category.delete({ where: { id } });
+    return "deleted" as const;
+  });
+}

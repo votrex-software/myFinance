@@ -14,6 +14,15 @@ type AccountRow = {
   hasHistory: boolean;
 };
 
+async function accountHasHistory(tx: Prisma.TransactionClient, userId: string, id: string) {
+  const [history] = await tx.$queryRaw<{ exists: boolean }[]>`
+    SELECT EXISTS (SELECT 1 FROM "Transaction" WHERE "userId" = ${userId}::uuid AND ("accountId" = ${id}::uuid OR "destinationAccountId" = ${id}::uuid))
+      OR EXISTS (SELECT 1 FROM "RecurringTransaction" WHERE "userId" = ${userId}::uuid AND ("accountId" = ${id}::uuid OR "destinationAccountId" = ${id}::uuid))
+      OR EXISTS (SELECT 1 FROM "TransactionRevision" r JOIN "Transaction" t ON t."id" = r."transactionId" WHERE t."userId" = ${userId}::uuid AND (r."snapshot"->>'accountId' = ${id} OR r."snapshot"->>'destinationAccountId' = ${id})) AS "exists"
+  `;
+  return history.exists;
+}
+
 export async function listAccounts(prisma: PrismaClient, userId: string, accountId: string | null = null) {
   return prisma.$queryRaw<AccountRow[]>`
     SELECT a."id", a."name", a."type", a."currency", a."openingBalance", a."archivedAt",
@@ -28,7 +37,10 @@ export async function listAccounts(prisma: PrismaClient, userId: string, account
       (EXISTS (SELECT 1 FROM "Transaction" h WHERE h."userId" = a."userId"
         AND (h."accountId" = a."id" OR h."destinationAccountId" = a."id"))
        OR EXISTS (SELECT 1 FROM "RecurringTransaction" r WHERE r."userId" = a."userId"
-        AND (r."accountId" = a."id" OR r."destinationAccountId" = a."id"))) AS "hasHistory"
+        AND (r."accountId" = a."id" OR r."destinationAccountId" = a."id"))
+       OR EXISTS (SELECT 1 FROM "TransactionRevision" r JOIN "Transaction" h ON h."id" = r."transactionId"
+        WHERE h."userId" = a."userId" AND (r."snapshot"->>'accountId' = a."id"::text
+          OR r."snapshot"->>'destinationAccountId' = a."id"::text))) AS "hasHistory"
     FROM "Account" a
     LEFT JOIN "Transaction" t ON t."userId" = a."userId" AND t."voidedAt" IS NULL
       AND (t."accountId" = a."id" OR t."destinationAccountId" = a."id")
@@ -64,11 +76,7 @@ export async function updateAccount(prisma: PrismaClient, userId: string, id: st
     const financialChange = current.currency !== input.currency
       || !current.openingBalance.equals(new Prisma.Decimal(input.openingBalance));
     if (financialChange) {
-      const [transactions, recurring] = await Promise.all([
-        tx.transaction.count({ where: { userId, OR: [{ accountId: id }, { destinationAccountId: id }] } }),
-        tx.recurringTransaction.count({ where: { userId, OR: [{ accountId: id }, { destinationAccountId: id }] } }),
-      ]);
-      if (transactions || recurring) throw new AccountError("Currency and opening balance cannot be changed after this account is referenced by transactions.");
+      if (await accountHasHistory(tx, userId, id)) throw new AccountError("Currency and opening balance cannot be changed after this account is referenced by transactions.");
     }
     await tx.account.update({ where: { id }, data: input });
   });
@@ -80,4 +88,20 @@ export async function archiveAccount(prisma: PrismaClient, userId: string, id: s
     data: { archivedAt: new Date() },
   });
   if (!result.count) throw new AccountError("Account not found or already archived.");
+}
+
+export async function deleteAccount(prisma: PrismaClient, userId: string, id: string) {
+  return prisma.$transaction(async (tx) => {
+    const [account] = await tx.$queryRaw<{ archivedAt: Date | null }[]>`
+      SELECT "archivedAt" FROM "Account" WHERE "id" = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
+    `;
+    if (!account) throw new AccountError("Account not found.");
+    if (await accountHasHistory(tx, userId, id)) {
+      if (account.archivedAt) throw new AccountError("This account has history and is already archived.");
+      await tx.account.update({ where: { id }, data: { archivedAt: new Date() } });
+      return "archived" as const;
+    }
+    await tx.account.delete({ where: { id } });
+    return "deleted" as const;
+  });
 }

@@ -3,8 +3,9 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "../generated/prisma/client";
 import { testDatabaseUrl } from "../../tests/support/test-database";
-import { archiveContact, createContact, deleteContact, getContact, listContacts, updateContact } from "./contacts";
-import { archiveDebt, createDebt, getDebt, listDebts, updateDebt } from "./debts";
+import { createContact, deleteContact, getContact, listContacts, updateContact } from "./contacts";
+import { createDebt, deleteDebt, getDebt, listDebts, updateDebt } from "./debts";
+import { createPayment, voidPayment } from "./payments";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
 const contactInput = { name: "Example", contactType: "PERSONAL" as const, phoneNumber: "", email: "", address: "", notes: "" };
@@ -18,6 +19,12 @@ beforeEach(async () => {
 afterEach(async () => {
   if (!userId) return;
   await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`ALTER TABLE "DebtPaymentRevision" DISABLE TRIGGER "DebtPaymentRevision_immutable"`;
+    await tx.debtPaymentRevision.deleteMany({ where: { payment: { userId } } });
+    await tx.$executeRaw`ALTER TABLE "DebtPaymentRevision" ENABLE TRIGGER "DebtPaymentRevision_immutable"`;
+    await tx.$executeRaw`ALTER TABLE "DebtPayment" DISABLE TRIGGER "DebtPayment_protect_history"`;
+    await tx.debtPayment.deleteMany({ where: { userId } });
+    await tx.$executeRaw`ALTER TABLE "DebtPayment" ENABLE TRIGGER "DebtPayment_protect_history"`;
     await tx.$executeRaw`ALTER TABLE "Debt" DISABLE TRIGGER "Debt_protect_history"`;
     await tx.debt.deleteMany({ where: { userId } });
     await tx.$executeRaw`ALTER TABLE "Debt" ENABLE TRIGGER "Debt_protect_history"`;
@@ -58,10 +65,11 @@ describe("contacts and debts", () => {
     await expect(createDebt(prisma, randomUUID(), input)).rejects.toThrow("contact");
     await expect(updateDebt(prisma, randomUUID(), debt.id, debt.updatedAt.toISOString(), { title: "x", startDate: "2020-01-01", dueDate: "", notes: "" })).rejects.toThrow("not found");
     await expect(prisma.debt.update({ where: { id: debt.id }, data: { principalAmount: "1" } })).rejects.toThrow();
+    const payment = await createPayment(prisma, userId, debt.id, { amount: "1", paymentDate: "2020-01-01", paymentMethod: "CASH", referenceNumber: "", notes: "" });
+    await voidPayment(prisma, userId, debt.id, payment.id, payment.updatedAt.toISOString(), "");
     await expect(prisma.debt.delete({ where: { id: debt.id } })).rejects.toThrow();
-    await expect(deleteContact(prisma, userId, contact.id)).rejects.toThrow("debt history");
-    await archiveDebt(prisma, userId, debt.id);
-    await archiveContact(prisma, userId, contact.id);
+    expect(await deleteDebt(prisma, userId, debt.id)).toBe("archived");
+    expect(await deleteContact(prisma, userId, contact.id)).toBe("archived");
     await expect(createDebt(prisma, userId, input)).rejects.toThrow("active contact");
     const retained = await getDebt(prisma, userId, debt.id);
     expect(retained?.principalAmount.toFixed()).toBe(input.principalAmount);
@@ -69,6 +77,34 @@ describe("contacts and debts", () => {
     expect(retained?.interestRate).toBeNull();
     expect(retained?.archivedAt).not.toBeNull();
     expect(await listDebts(prisma, userId)).toHaveLength(2);
+  });
+
+  it("deletes only debts with no payment history and enforces ownership", async () => {
+    const contact = await createContact(prisma, userId, contactInput);
+    const debt = await createDebt(prisma, userId, { contactId: contact.id, debtType: "PAYABLE", title: "Unused", principalAmount: "10", currency: "MMK", startDate: "2026-01-01", dueDate: "", notes: "" });
+    await expect(deleteDebt(prisma, randomUUID(), debt.id)).rejects.toThrow("not found");
+    expect(await deleteDebt(prisma, userId, debt.id)).toBe("deleted");
+    expect(await getDebt(prisma, userId, debt.id)).toBeNull();
+    expect(await deleteContact(prisma, userId, contact.id)).toBe("deleted");
+  });
+
+  it("serializes deletion against recording a payment", async () => {
+    const contact = await createContact(prisma, userId, contactInput);
+    const debt = await createDebt(prisma, userId, { contactId: contact.id, debtType: "RECEIVABLE", title: "Concurrent", principalAmount: "10", currency: "MMK", startDate: "2026-01-01", dueDate: "", notes: "" });
+    const [removal, payment] = await Promise.allSettled([
+      deleteDebt(prisma, userId, debt.id),
+      createPayment(prisma, userId, debt.id, { amount: "1", paymentDate: "2026-01-01", paymentMethod: "CASH", referenceNumber: "", notes: "" }),
+    ]);
+    expect(removal.status).toBe("fulfilled");
+    if (removal.status !== "fulfilled") throw new Error("Debt removal failed.");
+    if (removal.value === "deleted") {
+      expect(payment.status).toBe("rejected");
+      expect(await getDebt(prisma, userId, debt.id)).toBeNull();
+    } else {
+      expect(payment.status).toBe("fulfilled");
+      expect((await getDebt(prisma, userId, debt.id))?.archivedAt).not.toBeNull();
+      expect(await prisma.debtPayment.count({ where: { debtId: debt.id } })).toBe(1);
+    }
   });
 
   it("updates editable details and rejects stale versions", async () => {

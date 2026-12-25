@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { deleteDebtAction } from "@/app/(app)/debts/actions";
+import { DeleteRecord } from "@/components/delete-record";
 import { DebtControls } from "@/components/debts/debt-controls";
 import { formatAccountAmount } from "@/lib/accounts";
 import { dateValue } from "@/lib/debts";
@@ -36,7 +38,7 @@ async function DebtDetails({ params, searchParams }: { params: Promise<{ id: str
   const progress = debt.progress.toFixed(2);
   return <div className="max-w-3xl space-y-7 py-8">
     <Link href="/debts" className="text-sm underline">← All debts</Link>
-    <div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="break-words text-3xl font-semibold">{debt.title}</h1><p className="mt-2 text-sm text-muted-foreground">{debt.debtType === "RECEIVABLE" ? "Receivable" : "Payable"} · {debt.status.replaceAll("_", " ")}{debt.status === "OVERDUE" && debt.hasPayment ? " · Partially paid" : ""}{debt.archivedAt ? " · Archived" : ""}</p></div><div className="flex flex-wrap gap-2"><Link href={`/debts/${id}/edit`} className="rounded-lg border px-3 py-2 text-sm">Edit debt</Link>{!debt.archivedAt && <DebtControls id={id} />}</div></div>
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="break-words text-3xl font-semibold">{debt.title}</h1><p className="mt-2 text-sm text-muted-foreground">{debt.debtType === "RECEIVABLE" ? "Receivable" : "Payable"} · {debt.status.replaceAll("_", " ")}{debt.status === "OVERDUE" && debt.hasPayment ? " · Partially paid" : ""}{debt.archivedAt ? " · Archived" : ""}</p></div><div className="flex flex-wrap gap-2"><Link href={`/debts/${id}/edit`} className="rounded-lg border px-3 py-2 text-sm">Edit debt</Link>{!debt.archivedAt && <DebtControls id={id} />}<DeleteRecord action={deleteDebtAction.bind(null, id)} label="Delete debt" confirmation="Permanently delete this debt and its principal if it has no payment history? Debts with payment history will be archived instead." /></div></div>
     <dl className="space-y-4 rounded-2xl border bg-card p-5 text-sm">
       <div><dt className="text-muted-foreground">Contact</dt><dd><Link className="underline" href={`/contacts/${debt.contactId}`}>{debt.contact.name}</Link></dd></div>
       <div><dt className="text-muted-foreground">Original principal</dt><dd className="break-all text-lg font-semibold">{principal}</dd></div>

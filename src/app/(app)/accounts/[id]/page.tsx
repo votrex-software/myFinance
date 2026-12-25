@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { deleteAccountAction } from "@/app/(app)/accounts/actions";
 import { ArchiveAccount } from "@/components/accounts/archive-account";
+import { DeleteRecord } from "@/components/delete-record";
 import { accountTypes, formatAccountAmount } from "@/lib/accounts";
 import { accountHistory, listAccounts } from "@/server/accounts";
 import { prisma } from "@/server/db";
@@ -32,6 +34,7 @@ async function AccountDetails({ params }: { params: Promise<{ id: string }> }) {
         <div className="flex flex-wrap gap-2">
           <Link href={`/accounts/${id}/edit`} className="inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted">Edit account</Link>
           {!account.archivedAt && <ArchiveAccount id={id} />}
+          <DeleteRecord action={deleteAccountAction.bind(null, id)} label="Delete account" confirmation="Delete this account and its opening balance permanently if it has no history? Accounts with history will be archived instead." />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

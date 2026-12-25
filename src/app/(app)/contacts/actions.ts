@@ -55,7 +55,8 @@ export async function archiveContactAction(id: string): Promise<ContactActionSta
 export async function deleteContactAction(id: string): Promise<ContactActionState> {
   const session = await requireSession();
   if (!z.uuid().safeParse(id).success) return { error: "Contact not found." };
-  try { await deleteContact(prisma, session.user.id, id); } catch (error) { return failure(error); }
+  let result: "archived" | "deleted";
+  try { result = await deleteContact(prisma, session.user.id, id); } catch (error) { return failure(error); }
   refresh();
-  redirect("/contacts");
+  redirect(result === "archived" ? `/contacts/${id}` : "/contacts");
 }

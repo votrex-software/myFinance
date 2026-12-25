@@ -63,7 +63,7 @@ ownership server-side; never rely solely on UI or proxy checks.
 The dashboard displays the signed-in owner's actual debt ledger, with empty
 states when there is no data. Resize the browser to preview mobile navigation.
 Use the theme button in the header to switch light and dark modes; the selection
-is remembered in the browser. Budgets, Reports, and Settings are placeholders.
+is remembered in the browser. Reports and Settings are placeholders.
 
 ### Debt dashboard
 
@@ -108,7 +108,9 @@ Currency and opening balance can only be changed before any transaction or
 recurring transaction references the account, including as a transfer
 destination. Other account details remain editable. Archiving retains balances
 and transaction history; archived accounts remain visible and are marked
-Archived. There is currently no restore option. Existing accounts receive type
+Archived. Deleting an account permanently removes its opening balance if it
+has no transaction, recurring-transaction, or transaction-revision references;
+otherwise it archives the account. There is currently no restore option. Existing accounts receive type
 Other and an opening balance of zero when the account migration is applied.
 
 ### Transactions
@@ -129,7 +131,8 @@ whole digits. A transfer is rejected if its converted amount rounds to zero
 or exceeds that limit. No exchange rate is fetched automatically, and fees
 are not included.
 
-Edits retain the previous values in an immutable revision record. Voiding
+Edits retain the previous values in an immutable revision record. Deleting a
+transaction means voiding it, not permanently removing it. Voiding
 requires confirmation, keeps the transaction and revision history, and removes
 its effects from account balances; voids cannot be undone. Concurrent edits
 are rejected if the transaction has changed since the form was opened. New
@@ -148,8 +151,9 @@ investigate such records and take a backup before resolving a migration error.
 
 Categories can be created, edited, and archived with a color and icon.
 Archiving preserves history; archived categories remain visible but cannot be
-selected for new transactions. There is no delete or restore option. A category
-type can change only while no transaction (including voids or earlier revisions),
+selected for new transactions. Deleting an unreferenced category removes it
+permanently; a referenced category is archived instead. There is no restore
+option. A category type can change only while no transaction (including voids or earlier revisions),
 budget, or recurring transaction references it.
 
 The app initializes the requested income and expense defaults once per owner.
@@ -172,16 +176,20 @@ history, including voided entries.
 ### Contacts and debts
 
 Contacts represent people or businesses. Search by name and filter by type;
-contact details show associated debts. A contact with any debt history cannot
-be deleted, but can be archived. Archived contacts remain visible and cannot be
-selected for new debts. Unreferenced contacts can be deleted after confirmation.
+contact details show associated debts. Deleting a contact with debt history
+archives it instead. Archived contacts remain visible and cannot be selected
+for new debts. Unreferenced contacts can be permanently deleted after confirmation.
 
 Debts are receivables (money lent) or payables (money borrowed). Each uses a
 positive original principal and an ISO currency, defaulting to MMK. MMK amounts
 must be whole kyat. Original principal, currency, direction, and contact are
-immutable after creation; review them carefully. Debts can be archived but not
-deleted. Archived debts remain in the ledger and its filters. There is no
-restore option.
+immutable after creation; review them carefully. Deleting a debt with no payment
+history permanently removes the debt and its principal. A debt with any payment
+history, including voided payments, is archived instead. Archived debts remain
+in the ledger and its filters. There is no restore option.
+
+The Budgets page lists existing budgets and allows confirmed permanent deletion.
+Budget creation and editing are not yet available.
 
 This phase supports **no-interest debts only**; fixed interest, other interest
 calculations, and fees are not supported. Debt entries and payments do not

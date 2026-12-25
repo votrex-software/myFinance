@@ -3,7 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "../generated/prisma/client";
 import { testDatabaseUrl } from "../../tests/support/test-database";
-import { accountHistory, archiveAccount, createAccount, listAccounts, updateAccount } from "./accounts";
+import { accountHistory, archiveAccount, createAccount, deleteAccount, listAccounts, updateAccount } from "./accounts";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
 let userId: string;
@@ -86,6 +86,19 @@ describe("account management", () => {
     await expect(updateAccount(prisma, stranger, account.id, input)).rejects.toThrow("Account not found");
     await expect(archiveAccount(prisma, stranger, account.id)).rejects.toThrow("Account not found");
     expect((await listAccounts(prisma, userId, account.id))[0].archivedAt).toBeNull();
+  });
+
+  it("deletes unreferenced accounts, archives referenced ones, and enforces ownership", async () => {
+    const empty = await createAccount(prisma, userId, input);
+    await expect(deleteAccount(prisma, randomUUID(), empty.id)).rejects.toThrow("not found");
+    expect(await deleteAccount(prisma, userId, empty.id)).toBe("deleted");
+    expect(await prisma.account.findUnique({ where: { id: empty.id } })).toBeNull();
+    const used = await createAccount(prisma, userId, input);
+    await prisma.transaction.create({ data: { userId, accountId: used.id, type: "INCOME", amount: "1", occurredAt: new Date(), voidedAt: new Date() } });
+    expect(await deleteAccount(prisma, userId, used.id)).toBe("archived");
+    expect((await listAccounts(prisma, userId, used.id))[0].archivedAt).not.toBeNull();
+    expect(await prisma.transaction.count({ where: { accountId: used.id } })).toBe(1);
+    await expect(deleteAccount(prisma, userId, used.id)).rejects.toThrow("already archived");
   });
 
   it.each(["0.5", "NaN", "Infinity", "-Infinity", "1000000000000000000000000"])(

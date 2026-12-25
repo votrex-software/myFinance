@@ -5,7 +5,8 @@ import { PrismaClient } from "../generated/prisma/client";
 import { transactionSchema } from "../lib/transactions";
 import { testDatabaseUrl } from "../../tests/support/test-database";
 import { createAccount } from "./accounts";
-import { archiveCategory, createCategory, listCategories, updateCategory } from "./categories";
+import { archiveCategory, createCategory, deleteCategory, listCategories, updateCategory } from "./categories";
+import { deleteBudget, listBudgets } from "./budgets";
 import { createTransaction, updateTransaction } from "./transactions";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
@@ -71,7 +72,7 @@ describe("category management", () => {
     expect((await listCategories(prisma, userId, first.id))[0].hasHistory).toBe(true);
     await expect(updateCategory(prisma, userId, first.id, { ...expense, type: "INCOME" })).rejects.toThrow("cannot be changed");
     await expect(prisma.category.delete({ where: { id: first.id } })).rejects.toThrow();
-    await archiveCategory(prisma, userId, first.id);
+    expect(await deleteCategory(prisma, userId, first.id)).toBe("archived");
     expect((await listCategories(prisma, userId, first.id))[0].archivedAt).not.toBeNull();
     const revision = await prisma.transactionRevision.findFirstOrThrow({ where: { transactionId: transaction.id } });
     expect(revision.categoryId).toBe(first.id);
@@ -99,5 +100,19 @@ describe("category management", () => {
     expect(await listCategories(prisma, stranger)).toHaveLength(0);
     await expect(updateCategory(prisma, stranger, category.id, expense)).rejects.toThrow("not found");
     await expect(archiveCategory(prisma, stranger, category.id)).rejects.toThrow("not found");
+  });
+
+  it("deletes unused categories and archives those referenced by budgets", async () => {
+    const unused = await createCategory(prisma, userId, expense);
+    await expect(deleteCategory(prisma, randomUUID(), unused.id)).rejects.toThrow("not found");
+    expect(await deleteCategory(prisma, userId, unused.id)).toBe("deleted");
+    const used = await createCategory(prisma, userId, expense);
+    const budget = await prisma.budget.create({ data: { userId, categoryId: used.id, amount: "5", startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") } });
+    expect(await deleteCategory(prisma, userId, used.id)).toBe("archived");
+    expect(await listBudgets(prisma, randomUUID())).toHaveLength(0);
+    expect(await deleteBudget(prisma, randomUUID(), budget.id)).toBe(false);
+    expect((await listBudgets(prisma, userId)).map((row) => row.id)).toEqual([budget.id]);
+    expect(await deleteBudget(prisma, userId, budget.id)).toBe(true);
+    expect(await listBudgets(prisma, userId)).toHaveLength(0);
   });
 });

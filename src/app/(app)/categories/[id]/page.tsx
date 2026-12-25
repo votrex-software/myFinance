@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
+import { deleteCategoryAction } from "@/app/(app)/categories/actions";
 import { ArchiveCategory } from "@/components/categories/archive-category";
 import { CategoryIcon } from "@/components/categories/category-icon";
+import { DeleteRecord } from "@/components/delete-record";
 import { formatAccountAmount } from "@/lib/accounts";
 import { listCategories } from "@/server/categories";
 import { prisma } from "@/server/db";
@@ -33,6 +35,7 @@ async function CategoryDetails({ params }: { params: Promise<{ id: string }> }) 
         <div className="flex flex-wrap gap-2">
           <Link href={`/categories/${id}/edit`} className="inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted">Edit category</Link>
           {!category.archivedAt && <ArchiveCategory id={id} />}
+          <DeleteRecord action={deleteCategoryAction.bind(null, id)} label="Delete category" confirmation="Delete this category permanently if it has no history? Categories with history will be archived instead." />
         </div>
       </div>
       <section aria-labelledby="spending-heading" className="rounded-2xl border border-border bg-card p-5">

@@ -101,3 +101,19 @@ export async function archiveDebt(prisma: PrismaClient, userId: string, id: stri
   const result = await prisma.debt.updateMany({ where: { id, userId, archivedAt: null }, data: { archivedAt: new Date() } });
   if (!result.count) throw new DebtError("Debt not found or already archived.");
 }
+
+export async function deleteDebt(prisma: PrismaClient, userId: string, id: string) {
+  return prisma.$transaction(async (tx) => {
+    const [debt] = await tx.$queryRaw<{ archivedAt: Date | null }[]>`
+      SELECT "archivedAt" FROM "Debt" WHERE "id" = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
+    `;
+    if (!debt) throw new DebtError("Debt not found.");
+    if (await tx.debtPayment.count({ where: { debtId: id, userId } })) {
+      if (debt.archivedAt) throw new DebtError("This debt has payment history and is already archived.");
+      await tx.debt.update({ where: { id }, data: { archivedAt: new Date() } });
+      return "archived" as const;
+    }
+    await tx.debt.delete({ where: { id } });
+    return "deleted" as const;
+  });
+}

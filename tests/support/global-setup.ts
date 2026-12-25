@@ -38,6 +38,7 @@ export default async function globalSetup() {
           await client.query(`DELETE FROM "Transaction" WHERE "userId" = $1`, [ownerId]);
           await client.query(`DELETE FROM "RecurringTransaction" WHERE "userId" = $1`, [ownerId]);
           await client.query(`DELETE FROM "Account" WHERE "userId" = $1`, [ownerId]);
+          await client.query(`DELETE FROM "Budget" WHERE "userId" = $1`, [ownerId]);
           await client.query(`DELETE FROM "Category" WHERE "userId" = $1`, [ownerId]);
           await client.query(`DELETE FROM "User" WHERE "id" = $1`, [ownerId]);
           await client.query("COMMIT");

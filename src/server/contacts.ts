@@ -41,15 +41,18 @@ export async function archiveContact(prisma: PrismaClient, userId: string, id: s
 }
 
 export async function deleteContact(prisma: PrismaClient, userId: string, id: string) {
-  await prisma.$transaction(async (tx) => {
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Contact" WHERE "id" = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ archivedAt: Date | null }[]>`
+      SELECT "archivedAt" FROM "Contact" WHERE "id" = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
     `;
     if (!locked.length) throw new ContactError("Contact not found.");
     if (await tx.debt.count({ where: { contactId: id, userId } })) {
-      throw new ContactError("A contact with debt history cannot be deleted. Archive it instead.");
+      if (locked[0].archivedAt) throw new ContactError("This contact has debt history and is already archived.");
+      await tx.contact.update({ where: { id }, data: { archivedAt: new Date() } });
+      return "archived" as const;
     }
     await tx.contact.delete({ where: { id } });
+    return "deleted" as const;
   });
 }
 

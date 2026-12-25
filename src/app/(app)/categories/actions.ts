@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { categorySchema } from "@/lib/categories";
-import { archiveCategory, CategoryError, createCategory, updateCategory } from "@/server/categories";
+import { archiveCategory, CategoryError, createCategory, deleteCategory, updateCategory } from "@/server/categories";
 import { prisma } from "@/server/db";
 import { requireSession } from "@/server/require-session";
 
@@ -30,6 +30,7 @@ function refreshCategoryPages() {
   revalidatePath("/transactions/[id]", "page");
   revalidatePath("/transactions/[id]/edit", "page");
   revalidatePath("/accounts/[id]", "page");
+  revalidatePath("/budgets");
 }
 
 function failure(error: unknown): CategoryActionState {
@@ -79,6 +80,17 @@ export async function archiveCategoryAction(id: string): Promise<CategoryActionS
   } catch (error) {
     return failure(error);
   }
+
   refreshCategoryPages();
   redirect(`/categories/${id}`);
+}
+
+export async function deleteCategoryAction(id: string): Promise<CategoryActionState> {
+  const session = await requireSession();
+  if (!z.uuid().safeParse(id).success) return { error: "Category not found." };
+  let result: "archived" | "deleted";
+  try { result = await deleteCategory(prisma, session.user.id, id); }
+  catch (error) { return failure(error); }
+  refreshCategoryPages();
+  redirect(result === "archived" ? `/categories/${id}` : "/categories");
 }

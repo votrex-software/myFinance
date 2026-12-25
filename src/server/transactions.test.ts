@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "../generated/prisma/client";
 import { transactionSchema } from "../lib/transactions";
 import { testDatabaseUrl } from "../../tests/support/test-database";
-import { archiveAccount, createAccount, listAccounts } from "./accounts";
+import { archiveAccount, createAccount, deleteAccount, listAccounts, updateAccount } from "./accounts";
 import { createTransaction, TransactionError, updateTransaction, voidTransaction } from "./transactions";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
@@ -43,6 +43,15 @@ function transfer(overrides: Record<string, string> = {}) {
 }
 
 describe("transaction management", () => {
+  it("preserves accounts referenced only by transaction revision snapshots", async () => {
+    const replacement = await createAccount(prisma, userId, { name: "Replacement", type: "CASH", currency: "MMK", openingBalance: "0" });
+    const transaction = await createTransaction(prisma, userId, transfer());
+    await updateTransaction(prisma, userId, transaction.id, transaction.updatedAt.toISOString(), transfer({ destinationAccountId: replacement.id }));
+    expect((await listAccounts(prisma, userId, mmk))[0].hasHistory).toBe(true);
+    await expect(updateAccount(prisma, userId, mmk, { name: "MMK", type: "CASH", currency: "MMK", openingBalance: "1" })).rejects.toThrow("cannot be changed");
+    expect(await deleteAccount(prisma, userId, mmk)).toBe("archived");
+    expect(await prisma.transactionRevision.count({ where: { transactionId: transaction.id } })).toBe(1);
+  });
   it("rounds cross-currency transfers half-up and updates both balances atomically", async () => {
     const transaction = await createTransaction(prisma, userId, transfer());
     expect(transaction.destinationAmount?.toFixed()).toBe("2");

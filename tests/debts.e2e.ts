@@ -45,10 +45,6 @@ test("manages contacts and a protected debt ledger", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Edited receivable" })).toBeVisible();
   await page.goto(contactUrl);
   await expect(page.getByRole("link", { name: /Edited receivable/ })).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Delete contact" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "debt history" })).toBeVisible();
-
   await page.goto(debtUrl);
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Archive debt" }).click();
@@ -74,6 +70,11 @@ test("manages contacts and a protected debt ledger", async ({ page }) => {
   await page.goto("/debts?filter=PAYABLE");
   await expect(page.getByRole("link", { name: /Ledger payable/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Edited receivable/ })).toHaveCount(0);
+
+  await page.goto(contactUrl);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete contact" }).click();
+  await expect(page.getByText("Business · Archived")).toBeVisible();
 
   await page.goto("/contacts/new");
   await page.getByRole("textbox", { name: "Name", exact: true }).fill("Unreferenced contact");
