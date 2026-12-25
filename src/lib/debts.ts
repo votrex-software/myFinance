@@ -41,8 +41,10 @@ export function dateValue(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-export function debtStatus(dueDate: Date | null, now = new Date()): DebtStatus {
-  return dueDate && dateValue(dueDate) < yangonDate(now) ? "OVERDUE" : "ACTIVE";
+export function debtStatus(dueDate: Date | null, hasPayment: boolean, isPaid: boolean, now = new Date()): DebtStatus {
+  if (isPaid) return "PAID";
+  if (dueDate && dateValue(dueDate) < yangonDate(now)) return "OVERDUE";
+  return hasPayment ? "PARTIALLY_PAID" : "ACTIVE";
 }
 
 export function databaseDate(value: string): Date {

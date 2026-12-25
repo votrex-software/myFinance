@@ -47,6 +47,13 @@ enum DebtInterestType {
   NONE
 }
 
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MOBILE_WALLET
+  OTHER
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   email                 String                 @unique
@@ -107,9 +114,41 @@ model Debt {
   updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
   user            User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   contact         Contact          @relation(fields: [contactId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  payments        DebtPayment[]
 
+  @@unique([id, userId, currency])
   @@index([userId, dueDate])
   @@index([contactId, userId])
+}
+
+model DebtPayment {
+  id              String                @id @default(uuid()) @db.Uuid
+  debtId          String                @db.Uuid
+  userId          String                @db.Uuid
+  currency        String                @db.VarChar(3)
+  amount          Decimal               @db.Decimal
+  paymentDate     DateTime              @db.Date
+  paymentMethod   PaymentMethod
+  referenceNumber String?
+  notes           String?
+  voidedAt        DateTime?             @db.Timestamptz(3)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime              @updatedAt @db.Timestamptz(3)
+  debt            Debt                  @relation(fields: [debtId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
+  revisions       DebtPaymentRevision[]
+
+  @@index([debtId, userId, currency, paymentDate])
+}
+
+model DebtPaymentRevision {
+  id        String      @id @default(uuid()) @db.Uuid
+  paymentId String      @db.Uuid
+  action    String
+  snapshot  Json
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  payment   DebtPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([paymentId, createdAt])
 }
 
 model AuthAccount {

@@ -21,8 +21,11 @@ describe("debt validation and status", () => {
   it("validates optional due dates and derives overdue using the Yangon calendar", () => {
     expect(debtCreateSchema.safeParse({ ...base, dueDate: "2025-12-31" }).success).toBe(false);
     const now = new Date("2026-01-01T18:00:00Z");
-    expect(debtStatus(null, now)).toBe("ACTIVE");
-    expect(debtStatus(new Date("2026-01-02T00:00:00Z"), now)).toBe("ACTIVE");
-    expect(debtStatus(new Date("2026-01-01T00:00:00Z"), now)).toBe("OVERDUE");
+    expect(debtStatus(null, false, false, now)).toBe("ACTIVE");
+    expect(debtStatus(new Date("2026-01-02T00:00:00Z"), false, false, now)).toBe("ACTIVE");
+    expect(debtStatus(new Date("2026-01-01T00:00:00Z"), false, false, now)).toBe("OVERDUE");
+    expect(debtStatus(null, true, false, now)).toBe("PARTIALLY_PAID");
+    expect(debtStatus(new Date("2026-01-01T00:00:00Z"), true, false, now)).toBe("OVERDUE");
+    expect(debtStatus(new Date("2026-01-01T00:00:00Z"), true, true, now)).toBe("PAID");
   });
 });

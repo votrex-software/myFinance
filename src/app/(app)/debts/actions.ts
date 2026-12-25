@@ -13,7 +13,7 @@ export type DebtActionState = { error: string };
 
 function refresh() {
   for (const path of ["/debts", "/contacts"]) revalidatePath(path);
-  for (const path of ["/debts/[id]", "/debts/[id]/edit", "/contacts/[id]"]) revalidatePath(path, "page");
+  for (const path of ["/debts/[id]", "/debts/[id]/edit", "/debts/[id]/payments/new", "/debts/[id]/payments/[paymentId]", "/contacts/[id]"]) revalidatePath(path, "page");
 }
 
 function failure(error: unknown): DebtActionState {

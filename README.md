@@ -159,14 +159,29 @@ immutable after creation; review them carefully. Debts can be archived but not
 deleted. Archived debts remain in the ledger and its filters. There is no
 restore option.
 
-This phase supports **no-interest debts only**. Payments, fixed interest, and
-other interest calculations are not yet supported; outstanding principal equals
-original principal. Debt entries do not change account balances or create
-income/expense transactions. A due date is optional and cannot precede the
-start date. A debt is overdue when its due date is before the current calendar
-date in Asia/Yangon; otherwise it is active, including future-starting debts.
-Paid and partially paid statuses are reserved for verified payments in a later
-phase and cannot currently be assigned.
+This phase supports **no-interest debts only**; fixed interest, other interest
+calculations, and fees are not supported. Debt entries and payments do not
+change account balances or create income/expense transactions.
+
+Record cash, bank transfer, mobile wallet, or other payments on the debt detail
+page. Payments use the debt currency, must be positive, and cannot exceed its
+remaining balance. Remaining balance is original principal minus non-voided
+payments, calculated exactly by PostgreSQL; original principal never changes.
+Future-dated payments count immediately. Progress is truncated to two decimal
+places and is capped at 99.99% until the balance is zero.
+
+Payment edits retain immutable prior snapshots. Deletion requires confirmation
+and voids the payment rather than removing its history. Voided payments cannot
+be edited or restored, and do not count toward the balance. Existing payments
+can be corrected or voided on archived debts, but new payments cannot be added.
+Filter a debt's payment history by inclusive date range and payment method;
+filters do not change the summary.
+
+A due date is optional and cannot precede the start date. A debt with a zero
+balance is paid; otherwise it is overdue when its due date is before the
+current calendar date in Asia/Yangon. Remaining debts are partially paid if
+they have payments, and active otherwise, including future-starting debts.
+Overdue partially paid debts display both states.
 
 PostgreSQL listens only on `127.0.0.1:55432` by default. Its named Docker
 volume persists when the container stops. PostgreSQL's initialization
@@ -202,9 +217,10 @@ npm run build
 ```
 
 The suites create and remove test-only records in the disposable database.
-Cleanup temporarily disables the revision and debt guards inside a database
-transaction, so the test database role must own those tables. The migration test uses a
-temporary schema and rolls it back. Do not run the suites concurrently.
+Cleanup temporarily disables the revision, debt, and payment guards inside a
+database transaction, so the test database role must own those tables. The
+migration test uses a temporary schema and rolls it back. Do not run the suites
+concurrently.
 
 ## Current scope
 
@@ -214,8 +230,8 @@ different owned accounts and cannot have a category.
 Budget date ranges are inclusive. Account and category deletion is restricted
 when referenced; archive fields are provided instead.
 
-The dashboard is a mock-data-only UI preview. Debt payments, interest,
-financial reports, and recurrence scheduling are not implemented. Future operations must
+The dashboard is a mock-data-only UI preview. Interest, fees, financial reports,
+and recurrence scheduling are not implemented. Future operations must
 validate input and ownership server-side, prevent new activity on archived
 accounts, preserve history, use decimal arithmetic, and handle dates in the
 configured timezone.

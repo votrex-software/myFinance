@@ -157,4 +157,30 @@ describe("transaction migration", () => {
       try { await client.query("ROLLBACK"); } finally { client.release(); }
     }
   });
+
+  it("adds payments without changing existing debts or financial records", async () => {
+    const client = await pool.connect();
+    const schema = `migration_test_${randomUUID().replaceAll("-", "")}`;
+    try {
+      await client.query("BEGIN");
+      await client.query(`CREATE SCHEMA "${schema}"`);
+      await client.query(`SET LOCAL search_path TO "${schema}", pg_catalog`);
+      for (const migration of migrations) await applyMigration(client, migration);
+      await applyMigration(client, "20261225064103_add_category_management");
+      await applyMigration(client, "20261225070000_add_contacts_and_debts");
+      const owner = randomUUID();
+      const contact = randomUUID();
+      const debt = randomUUID();
+      await client.query(`INSERT INTO "User" ("id", "email", "updatedAt") VALUES ($1, $2, now())`, [owner, `${owner}@example.invalid`]);
+      await client.query(`INSERT INTO "Contact" ("id", "userId", "name", "contactType", "updatedAt") VALUES ($1, $2, 'Contact', 'PERSONAL', now())`, [contact, owner]);
+      await client.query(`INSERT INTO "Debt" ("id", "userId", "contactId", "debtType", "title", "principalAmount", "currency", "startDate", "updatedAt") VALUES ($1, $2, $3, 'RECEIVABLE', 'Existing', 12345, 'MMK', '2020-01-01', now())`, [debt, owner, contact]);
+      const before = await client.query(`SELECT row_to_json(d) AS row FROM "Debt" d WHERE "id" = $1`, [debt]);
+      await applyMigration(client, "20261225080000_add_debt_payments");
+      const after = await client.query(`SELECT row_to_json(d) AS row FROM "Debt" d WHERE "id" = $1`, [debt]);
+      expect(after.rows).toEqual(before.rows);
+      expect((await client.query(`SELECT count(*)::int AS count FROM "DebtPayment"`)).rows[0].count).toBe(0);
+    } finally {
+      try { await client.query("ROLLBACK"); } finally { client.release(); }
+    }
+  });
 });

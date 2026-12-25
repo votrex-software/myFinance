@@ -12,7 +12,7 @@ export function DebtList({ debts }: { debts: Awaited<ReturnType<typeof listDebts
       <p className="mt-4 text-xs text-muted-foreground">Original principal</p>
       <p className="break-all text-lg font-semibold">{formatAccountAmount(debt.principalAmount.toFixed(), debt.currency)}</p>
       <p className="mt-3 text-xs text-muted-foreground">Start: {dateValue(debt.startDate)} · Due: {debt.dueDate ? dateValue(debt.dueDate) : "Not set"}</p>
-      <p className="mt-2 text-sm">{debt.status.replaceAll("_", " ")}{debt.archivedAt ? " · Archived" : ""}</p>
+      <p className="mt-2 text-sm">{debt.status.replaceAll("_", " ")}{debt.status === "OVERDUE" && debt.hasPayment ? " · Partially paid" : ""}{debt.archivedAt ? " · Archived" : ""}</p>
     </Link>
   ))}</div>;
 }

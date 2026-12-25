@@ -22,6 +22,12 @@ export default async function globalSetup() {
         const client = await pool.connect();
         try {
           await client.query("BEGIN");
+          await client.query(`ALTER TABLE "DebtPaymentRevision" DISABLE TRIGGER "DebtPaymentRevision_immutable"`);
+          await client.query(`DELETE FROM "DebtPaymentRevision" WHERE "paymentId" IN (SELECT "id" FROM "DebtPayment" WHERE "userId" = $1)`, [ownerId]);
+          await client.query(`ALTER TABLE "DebtPaymentRevision" ENABLE TRIGGER "DebtPaymentRevision_immutable"`);
+          await client.query(`ALTER TABLE "DebtPayment" DISABLE TRIGGER "DebtPayment_protect_history"`);
+          await client.query(`DELETE FROM "DebtPayment" WHERE "userId" = $1`, [ownerId]);
+          await client.query(`ALTER TABLE "DebtPayment" ENABLE TRIGGER "DebtPayment_protect_history"`);
           await client.query(`ALTER TABLE "Debt" DISABLE TRIGGER "Debt_protect_history"`);
           await client.query(`DELETE FROM "Debt" WHERE "userId" = $1`, [ownerId]);
           await client.query(`ALTER TABLE "Debt" ENABLE TRIGGER "Debt_protect_history"`);
