@@ -160,6 +160,20 @@ export const notificationPreferencesSchema = z.object({
 });
 export type NotificationPreferencesInput = z.infer<typeof notificationPreferencesSchema>;
 
+export const emailPreferencesSchema = z.object({
+  enablePaymentEmails: booleanInput,
+  enableReceivableEmails: booleanInput,
+  enablePayableEmails: booleanInput,
+  defaultSendPaymentReceipt: booleanInput,
+  emailSenderDisplayName: optionalText(100, "Sender name must be at most 100 characters.").refine(
+    (value) => !/[\r\n<>]/.test(value), "Sender name contains invalid characters.",
+  ),
+  emailReplyTo: optionalText(254).refine(
+    (value) => !value || z.email().safeParse(value).success, "Enter a valid reply-to email address.",
+  ),
+});
+export type EmailPreferencesInput = z.infer<typeof emailPreferencesSchema>;
+
 export const paymentReceiptPreferencesSchema = z.object({
   defaultPaymentMethod: z.enum(["CASH", "BANK_TRANSFER", "MOBILE_WALLET", "OTHER"]),
   receiptPrefix: z.string().trim().toUpperCase()

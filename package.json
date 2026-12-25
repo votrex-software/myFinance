@@ -11,6 +11,7 @@
     "test": "vitest run --no-file-parallelism",
     "test:e2e": "playwright test",
     "auth:provision": "tsx scripts/provision-owner.ts",
+    "email:worker": "tsx scripts/email-worker.ts",
     "db:test:migrate": "tsx scripts/migrate-test-db.ts"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "3.11.3",
+    "resend": "6.51.2",
     "server-only": "0.0.1",
     "shadcn": "^4.24.1",
     "tw-animate-css": "^1.5.0",

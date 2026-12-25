@@ -28,6 +28,8 @@ export default async function globalSetup() {
           await client.query(`ALTER TABLE "DebtPaymentRevision" DISABLE TRIGGER "DebtPaymentRevision_immutable"`);
           await client.query(`DELETE FROM "DebtPaymentRevision" WHERE "paymentId" IN (SELECT "id" FROM "DebtPayment" WHERE "userId" = $1)`, [ownerId]);
           await client.query(`ALTER TABLE "DebtPaymentRevision" ENABLE TRIGGER "DebtPaymentRevision_immutable"`);
+          await client.query(`DELETE FROM "EmailAttempt" WHERE "emailId" IN (SELECT "id" FROM "EmailLog" WHERE "userId" = $1)`, [ownerId]);
+          await client.query(`DELETE FROM "EmailLog" WHERE "userId" = $1`, [ownerId]);
           await client.query(`ALTER TABLE "DebtPayment" DISABLE TRIGGER "DebtPayment_protect_history"`);
           await client.query(`DELETE FROM "DebtPayment" WHERE "userId" = $1`, [ownerId]);
           await client.query(`ALTER TABLE "DebtPayment" ENABLE TRIGGER "DebtPayment_protect_history"`);

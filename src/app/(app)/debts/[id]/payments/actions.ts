@@ -29,7 +29,7 @@ export async function createPaymentAction(debtId: string, _state: PaymentActionS
   const input = paymentSchema.safeParse(Object.fromEntries(formData));
   if (!z.uuid().safeParse(debtId).success || !id.success) return { error: "Invalid request. Reload and try again." };
   if (!input.success) return { error: input.error.issues[0]?.message ?? "Invalid payment." };
-  try { await createPayment(prisma, session.user.id, debtId, input.data, id.data); } catch (error) { return failure(error); }
+  try { await createPayment(prisma, session.user.id, debtId, input.data, id.data, formData.get("sendEmail") === "on"); } catch (error) { return failure(error); }
   refresh();
   redirect(`/debts/${debtId}/payments/${id.data}`);
 }

@@ -230,8 +230,9 @@ reminders are not restored automatically; schedule new ones if needed.
 
 The notification center displays debt due dates and reminder states in the app.
 There is no unread/read tracking or background scheduler in this phase: dates
-are evaluated when pages are opened. No email, SMS, push, or external messages
-are sent, and no notification provider or scheduler configuration is required.
+are evaluated when pages are opened. Due-date reminders are not sent by email,
+SMS, push, or external messaging. Optional payment receipt emails are separate;
+see [email.md](email.md).
 
 ## Settings
 
@@ -261,7 +262,7 @@ ownership checks run on the server; the client never supplies an owner ID.
 - **Notifications**: in-app due-date reminder toggle, default reminder schedule
   (1, 3, 7, or custom days before due date), due-today and overdue toggles.
   Preferences control which sections appear in the notification center. There is
-  no background scheduler or email/SMS/push delivery; paid debts are excluded and
+  no background scheduler or email/SMS/push delivery for reminders; paid debts are excluded and
   dates continue to use Asia/Yangon.
 - **Payment & Receipt**: default payment method for new payments, receipt prefix
   (1–12 uppercase letters/digits/hyphens, default PAY), automatic receipt number

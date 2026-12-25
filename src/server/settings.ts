@@ -5,6 +5,7 @@ import type { z } from "zod";
 import type { PrismaClient } from "../generated/prisma/client";
 import {
   debtPreferencesSchema,
+  emailPreferencesSchema,
   generalSchema,
   notificationPreferencesSchema,
   passwordChangeSchema,
@@ -12,6 +13,7 @@ import {
   profileSchema,
   securityPreferencesSchema,
   type DebtPreferencesInput,
+  type EmailPreferencesInput,
   type GeneralInput,
   type NotificationPreferencesInput,
   type PasswordChangeInput,
@@ -46,6 +48,12 @@ export type SettingsView = {
   reminderDaysBefore: number;
   enableDueTodayNotification: boolean;
   enableOverdueNotification: boolean;
+  enablePaymentEmails: boolean;
+  enableReceivableEmails: boolean;
+  enablePayableEmails: boolean;
+  defaultSendPaymentReceipt: boolean;
+  emailSenderDisplayName: string | null;
+  emailReplyTo: string | null;
   defaultPaymentMethod: "CASH" | "BANK_TRANSFER" | "MOBILE_WALLET" | "OTHER";
   receiptPrefix: string;
   autoGenerateReceiptNumber: boolean;
@@ -102,6 +110,12 @@ export async function getSettings(prisma: PrismaClient, userId: string): Promise
     reminderDaysBefore: settings.reminderDaysBefore,
     enableDueTodayNotification: settings.enableDueTodayNotification,
     enableOverdueNotification: settings.enableOverdueNotification,
+    enablePaymentEmails: settings.enablePaymentEmails,
+    enableReceivableEmails: settings.enableReceivableEmails,
+    enablePayableEmails: settings.enablePayableEmails,
+    defaultSendPaymentReceipt: settings.defaultSendPaymentReceipt,
+    emailSenderDisplayName: settings.emailSenderDisplayName,
+    emailReplyTo: settings.emailReplyTo,
     defaultPaymentMethod: settings.defaultPaymentMethod,
     receiptPrefix: settings.receiptPrefix,
     autoGenerateReceiptNumber: settings.autoGenerateReceiptNumber,
@@ -198,6 +212,16 @@ export async function updatePaymentReceiptPreferences(prisma: PrismaClient, user
     receiptDisplayName: data.receiptDisplayName || null,
     receiptContactInformation: data.receiptContactInformation || null,
     receiptFooterMessage: data.receiptFooterMessage || null,
+  };
+  await prisma.userSettings.upsert({ where: { userId }, create: { userId, ...values }, update: values });
+}
+
+export async function updateEmailPreferences(prisma: PrismaClient, userId: string, input: EmailPreferencesInput) {
+  const data = parse(emailPreferencesSchema, input);
+  const values = {
+    ...data,
+    emailSenderDisplayName: data.emailSenderDisplayName || null,
+    emailReplyTo: data.emailReplyTo || null,
   };
   await prisma.userSettings.upsert({ where: { userId }, create: { userId, ...values }, update: values });
 }

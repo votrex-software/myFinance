@@ -50,7 +50,7 @@ test("manages due dates and reminder history without external delivery", async (
     await page.getByRole("button", { name: "Mark completed" }).click();
     await expect(page.getByText("COMPLETED", { exact: true })).toBeVisible();
     await page.goto("/notifications");
-    await expect(page.getByText("Email, SMS and push notifications are not sent.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Due-date reminders are in-app only", { exact: false })).toBeVisible();
     await expect(page.getByRole("link", { name: /Call about repayment/ })).toBeVisible();
 
     await page.goto(`/reminders/new?debtId=${noDateDebt}`);

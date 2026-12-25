@@ -43,3 +43,9 @@ try {
 if (process.env.TZ !== "Asia/Yangon") {
   invalid("TZ must be Asia/Yangon to match the application's calendar rules.");
 }
+if (process.env.EMAIL_ENABLED && !["true", "false"].includes(process.env.EMAIL_ENABLED)) {
+  invalid("EMAIL_ENABLED must be true or false.");
+}
+if (process.env.EMAIL_ENABLED === "true" && (!process.env.EMAIL_FROM || !process.env.RESEND_WEBHOOK_SECRET)) {
+  invalid("EMAIL_FROM and RESEND_WEBHOOK_SECRET are required when payment email is enabled.");
+}

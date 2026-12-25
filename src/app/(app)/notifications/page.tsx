@@ -35,7 +35,7 @@ async function Notifications() {
   const showDueDates = settings.enableDueDateReminders;
   const showOverdue = settings.enableOverdueNotification;
   return <div className="space-y-8 py-8">
-    <div><h1 className="text-3xl font-semibold">Notification center</h1><p className="mt-2 text-sm text-muted-foreground">In-app information only · Asia/Yangon. Email, SMS and push notifications are not sent. <Link href="/settings/notifications" className="underline">Notification settings</Link></p></div>
+    <div><h1 className="text-3xl font-semibold">Notification center</h1><p className="mt-2 text-sm text-muted-foreground">Due-date reminders are in-app only · Asia/Yangon. Payment receipts may be emailed when configured; SMS and push are not sent. <Link href="/settings/notifications" className="underline">Notification settings</Link></p></div>
     {(!showDueDates || !showOverdue) && <p className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Some sections are hidden by your notification preferences.</p>}
     {showDueDates && <section className="space-y-3"><h2 className="text-xl font-semibold">Upcoming debt due dates</h2><p className="text-sm text-muted-foreground">{settings.enableDueTodayNotification ? "Includes debts due today." : "Debts due today are hidden by your settings."}</p><DebtList debts={upcomingDue} /><Link href="/due-dates" className="inline-block text-sm underline">View due dates</Link></section>}
     {showOverdue && <section className="space-y-3"><h2 className="text-xl font-semibold">Overdue debts</h2><DebtList debts={overdueDue} /><Link href="/due-dates?filter=overdue" className="inline-block text-sm underline">View overdue debts</Link></section>}

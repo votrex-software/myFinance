@@ -67,7 +67,7 @@ export function NotificationPreferencesForm({ settings }: { settings: Notificati
     <div className="space-y-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs leading-5 text-muted-foreground">
       <p className="font-medium text-foreground">Notification channels</p>
       <p>In-app notification center: available and evaluated in Asia/Yangon when pages open.</p>
-      <p>Email: not configured. Push notifications: not implemented. No background scheduler sends external messages.</p>
+      <p>Payment email requires separate configuration below. Push notifications are not implemented.</p>
     </div>
     <FormFeedback state={state} dirty={dirty} />
     <div className="flex flex-wrap items-center gap-3">

@@ -4,7 +4,7 @@ import { assertSecureTransport, auth } from "@/server/auth";
 export async function proxy(request: NextRequest) {
   assertSecureTransport();
   const path = request.nextUrl.pathname;
-  if (path === "/login" || path === "/api/health" || path === "/api/auth" || path.startsWith("/api/auth/")) {
+  if (path === "/login" || path === "/api/health" || path === "/api/webhooks/resend" || path === "/api/auth" || path.startsWith("/api/auth/")) {
     return NextResponse.next();
   }
 

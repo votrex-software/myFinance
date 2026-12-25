@@ -57,6 +57,7 @@ troubleshooting. Production uses a separate database volume from local developme
 
 ## Documentation
 
+- [Optional payment email setup](docs/email.md)
 - [Features](docs/features.md)
 - [Authentication, security, and deployment](docs/security.md)
 - [Validation and testing](docs/testing.md)

@@ -40,4 +40,10 @@ describe("production startup configuration", () => {
     expect(check({ TZ: "UTC" }).status).toBe(1);
     expect(check({ NODE_ENV: "development" }).status).toBe(1);
   });
+
+  it("requires email sender and webhook configuration when email is enabled", () => {
+    expect(check({ EMAIL_ENABLED: "yes" }).status).toBe(1);
+    expect(check({ EMAIL_ENABLED: "true", EMAIL_FROM: "", RESEND_WEBHOOK_SECRET: "" }).status).toBe(1);
+    expect(check({ EMAIL_ENABLED: "true", EMAIL_FROM: "receipts@example.invalid", RESEND_WEBHOOK_SECRET: "test-secret" }).status).toBe(0);
+  });
 });

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
   debtPreferencesSchema,
+  emailPreferencesSchema,
   generalSchema,
   notificationPreferencesSchema,
   paymentReceiptPreferencesSchema,
@@ -13,6 +14,7 @@ import {
   changePassword,
   SettingsError,
   updateDebtPreferences,
+  updateEmailPreferences,
   updateGeneralSettings,
   updateNotificationPreferences,
   updatePaymentReceiptPreferences,
@@ -118,6 +120,22 @@ export async function updatePaymentReceiptPreferencesAction(_state: SettingsActi
   revalidatePath("/debts/[id]", "page");
   revalidatePath("/debts/[id]/payments/new", "page");
   return { error: "", success: "Payment and receipt settings saved. Existing receipts are unchanged." };
+}
+
+export async function updateEmailPreferencesAction(_state: SettingsActionState, formData: FormData): Promise<SettingsActionState> {
+  const session = await requireSession();
+  const parsed = emailPreferencesSchema.safeParse({
+    enablePaymentEmails: formData.get("enablePaymentEmails") === "on",
+    enableReceivableEmails: formData.get("enableReceivableEmails") === "on",
+    enablePayableEmails: formData.get("enablePayableEmails") === "on",
+    defaultSendPaymentReceipt: formData.get("defaultSendPaymentReceipt") === "on",
+    emailSenderDisplayName: String(formData.get("emailSenderDisplayName") ?? ""),
+    emailReplyTo: String(formData.get("emailReplyTo") ?? ""),
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid email settings." };
+  try { await updateEmailPreferences(prisma, session.user.id, parsed.data); } catch (error) { return failure(error); }
+  refresh("/settings/notifications");
+  return { error: "", success: "Email preferences saved." };
 }
 
 export async function updateSecurityPreferencesAction(_state: SettingsActionState, formData: FormData): Promise<SettingsActionState> {

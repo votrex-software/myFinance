@@ -67,6 +67,19 @@ enum ReminderStatus {
   CANCELLED
 }
 
+enum EmailStatus {
+  PENDING
+  PROCESSING
+  SENT
+  DELIVERED
+  DELIVERY_DELAYED
+  BOUNCED
+  COMPLAINED
+  FAILED
+  SKIPPED
+  UNCERTAIN
+}
+
 enum DateFormat {
   DD_MM_YYYY
   MM_DD_YYYY
@@ -122,6 +135,7 @@ model User {
   settings              UserSettings?
   paymentReceipts       PaymentReceipt[]
   receiptCounters       ReceiptCounter[]
+  emailLogs             EmailLog[]
 }
 
 model Contact {
@@ -205,6 +219,7 @@ model DebtPayment {
   debt            Debt                  @relation(fields: [debtId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
   revisions       DebtPaymentRevision[]
   receipt         PaymentReceipt?
+  emailLog        EmailLog?
 
   @@index([debtId, userId, currency, paymentDate])
 }
@@ -225,6 +240,12 @@ model UserSettings {
   reminderDaysBefore           Int                      @default(1)
   enableDueTodayNotification   Boolean                  @default(true)
   enableOverdueNotification    Boolean                  @default(true)
+  enablePaymentEmails          Boolean                  @default(false)
+  enableReceivableEmails       Boolean                  @default(false)
+  enablePayableEmails          Boolean                  @default(false)
+  defaultSendPaymentReceipt    Boolean                  @default(false)
+  emailSenderDisplayName       String?
+  emailReplyTo                 String?
   defaultPaymentMethod         PaymentMethod            @default(CASH)
   receiptPrefix                String                   @default("PAY") @db.VarChar(12)
   autoGenerateReceiptNumber    Boolean                  @default(true)
@@ -254,6 +275,52 @@ model PaymentReceipt {
 
   @@unique([userId, receiptNumber])
   @@index([userId, issuedAt])
+}
+
+model EmailLog {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  debtId            String        @db.Uuid
+  paymentId         String        @unique @db.Uuid
+  recipientEmail    String?
+  receiptNumber     String?
+  subject           String?
+  snapshot          Json?
+  providerMessageId String?       @unique
+  status            EmailStatus   @default(PENDING)
+  errorMessage      String?
+  attemptCount      Int           @default(0)
+  firstAttemptAt    DateTime?     @db.Timestamptz(3)
+  nextAttemptAt     DateTime?     @db.Timestamptz(3)
+  sentAt            DateTime?     @db.Timestamptz(3)
+  deliveredAt       DateTime?     @db.Timestamptz(3)
+  failedAt          DateTime?     @db.Timestamptz(3)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payment           DebtPayment   @relation(fields: [paymentId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attempts          EmailAttempt[]
+
+  @@index([userId, createdAt])
+  @@index([status, nextAttemptAt])
+}
+
+model EmailAttempt {
+  id        String   @id @default(uuid()) @db.Uuid
+  emailId   String   @db.Uuid
+  number    Int
+  outcome   String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  email     EmailLog @relation(fields: [emailId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([emailId, number])
+}
+
+model EmailWebhookEvent {
+  id        String   @id
+  messageId String
+  type      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
 }
 
 model ReceiptCounter {

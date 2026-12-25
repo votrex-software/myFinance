@@ -11,7 +11,7 @@ type DebtFilters = {
   hasPeriodPayment?: boolean; outstanding?: boolean;
 };
 
-async function debtRows(prisma: PrismaClient, userId: string, filters: DebtFilters) {
+async function debtRows(prisma: Prisma.TransactionClient, userId: string, filters: DebtFilters) {
   const rows = await prisma.$queryRaw<DebtRow[]>`
     SELECT d.*, c."name" AS "contactName",
       COALESCE(p."paid", 0)::numeric AS "totalPaid",
@@ -57,7 +57,7 @@ export async function listDebts(prisma: PrismaClient, userId: string, filters: D
   return debts.filter((debt) => !filters.status || debt.status === filters.status);
 }
 
-export async function getDebt(prisma: PrismaClient, userId: string, id: string) {
+export async function getDebt(prisma: Prisma.TransactionClient, userId: string, id: string) {
   return (await debtRows(prisma, userId, { id }))[0] ?? null;
 }
 

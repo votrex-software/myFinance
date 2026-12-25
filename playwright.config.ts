@@ -19,6 +19,8 @@ export default defineConfig({
       ...process.env,
       DATABASE_URL: testDatabaseUrl(),
       BETTER_AUTH_URL: "http://127.0.0.1:33181",
+      EMAIL_ENABLED: "false",
+      RESEND_API_KEY: "",
     },
   },
 });

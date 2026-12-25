@@ -2,6 +2,7 @@ import { Prisma, type DebtPayment, type PrismaClient } from "../generated/prisma
 import { databaseDate, dateValue } from "../lib/debts";
 import { paymentSchema, type PaymentInput } from "../lib/payments";
 import { validMoney } from "../lib/transactions";
+import { cancelUnsentPaymentEmail, queuePaymentEmail } from "./email-outbox";
 import { issueReceipt } from "./receipts";
 import { cancelRemindersIfPaid } from "./reminders";
 
@@ -70,7 +71,7 @@ export async function getPayment(prisma: PrismaClient, userId: string, debtId: s
   });
 }
 
-export async function createPayment(prisma: PrismaClient, userId: string, debtId: string, input: PaymentInput, id?: string) {
+export async function createPayment(prisma: PrismaClient, userId: string, debtId: string, input: PaymentInput, id?: string, sendEmail = false) {
   const data = validated(input);
   return prisma.$transaction(async (tx) => {
     const debt = await lockDebt(tx, userId, debtId);
@@ -82,7 +83,8 @@ export async function createPayment(prisma: PrismaClient, userId: string, debtId
       paymentDate: databaseDate(data.paymentDate), paymentMethod: data.paymentMethod,
       referenceNumber: data.referenceNumber || null, notes: data.notes || null,
     } });
-    await issueReceipt(tx, userId, payment.id);
+    const receipt = await issueReceipt(tx, userId, payment.id);
+    if (sendEmail) await queuePaymentEmail(tx, userId, payment, receipt);
     await cancelRemindersIfPaid(tx, userId, debtId);
     return payment;
   });
@@ -96,6 +98,7 @@ export async function updatePayment(prisma: PrismaClient, userId: string, debtId
     if (!validMoney(data.amount, debt.currency)) throw new PaymentError(`Enter a positive amount with valid ${debt.currency} precision.`);
     await available(tx, userId, debtId, data.amount, id);
     await tx.debtPaymentRevision.create({ data: { paymentId: id, action: "EDIT", snapshot: snapshot(payment) } });
+    await cancelUnsentPaymentEmail(tx, userId, id);
     await tx.debtPayment.update({ where: { id }, data: {
       amount: data.amount, paymentDate: databaseDate(data.paymentDate), paymentMethod: data.paymentMethod,
       referenceNumber: data.referenceNumber || null, notes: data.notes || null,
@@ -112,6 +115,7 @@ export async function voidPayment(prisma: PrismaClient, userId: string, debtId: 
     await lockDebt(tx, userId, debtId);
     const payment = await existingPayment(tx, userId, debtId, id, expectedUpdatedAt);
     await tx.debtPaymentRevision.create({ data: { paymentId: id, action: "VOID", snapshot: { ...snapshot(payment), voidReason: trimmedReason || null } } });
+    await cancelUnsentPaymentEmail(tx, userId, id);
     await tx.debtPayment.update({ where: { id }, data: {
       voidedAt: new Date(), updatedAt: new Date(Math.max(Date.now(), payment.updatedAt.getTime() + 1)),
     } });

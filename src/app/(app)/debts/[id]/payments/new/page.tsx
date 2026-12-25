@@ -22,6 +22,6 @@ async function NewPayment({ params }: { params: Promise<{ id: string }> }) {
   if (!debt) notFound();
   const settings = await getSettings(prisma, session.user.id);
   return <div className="py-8"><h1 className="text-3xl font-semibold">Record payment</h1>
-    {debt.archivedAt || debt.isPaid ? <p className="mt-6 text-sm">{debt.archivedAt ? "New payments cannot be added to an archived debt." : "This debt is already paid."} <Link href={`/debts/${id}`} className="underline">Return to debt</Link></p> : <PaymentForm debtId={id} currency={debt.currency} today={yangonDate(new Date())} requestId={randomUUID()} defaultPaymentMethod={settings.defaultPaymentMethod} />}
+    {debt.archivedAt || debt.isPaid ? <p className="mt-6 text-sm">{debt.archivedAt ? "New payments cannot be added to an archived debt." : "This debt is already paid."} <Link href={`/debts/${id}`} className="underline">Return to debt</Link></p> : <PaymentForm debtId={id} currency={debt.currency} today={yangonDate(new Date())} requestId={randomUUID()} defaultPaymentMethod={settings.defaultPaymentMethod} emailEnabled={process.env.EMAIL_ENABLED === "true"} defaultSendEmail={settings.enablePaymentEmails && settings.defaultSendPaymentReceipt && (debt.debtType === "RECEIVABLE" ? settings.enableReceivableEmails : settings.enablePayableEmails)} />}
   </div>;
 }

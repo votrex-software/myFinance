@@ -77,6 +77,12 @@ The app's container health check and PostgreSQL's readiness check are separate.
 An unhealthy container is visible in `docker compose ps`; Compose's restart
 policy restarts exited containers, not containers that merely become unhealthy.
 
+Payment email is optional. If enabled, build and start the separate
+`email-worker` service with the `email` profile after applying migrations.
+Its setup, required environment variables, and webhook requirements are in
+[email.md](email.md). Stop the worker as well as the app before migrations
+or restores.
+
 ## Stop and update
 
 Stop the app before a database migration or restore. To stop both services
