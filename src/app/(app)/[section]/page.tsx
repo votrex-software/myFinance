@@ -6,7 +6,7 @@ import { navigation } from "@/lib/navigation";
 import { requireSession } from "@/server/require-session";
 
 export function generateStaticParams() {
-  return navigation.slice(1).filter(({ href }) => href !== "/accounts").map(({ href }) => ({ section: href.slice(1) }));
+  return navigation.slice(1).filter(({ href }) => href !== "/accounts" && href !== "/transactions").map(({ href }) => ({ section: href.slice(1) }));
 }
 
 export default function PlaceholderPage({ params }: { params: Promise<{ section: string }> }) {

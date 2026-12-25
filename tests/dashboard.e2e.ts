@@ -6,7 +6,7 @@ test.beforeEach(async ({ context }) => {
   await context.addCookies([{ name: "better-auth.session_token", value, url: "http://127.0.0.1:33181" }]);
 });
 
-test("dashboard identifies sample data and navigation opens placeholders", async ({ page }) => {
+test("dashboard identifies sample data and navigation opens transactions", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "A clearer view of your money." })).toBeVisible();
   await expect(page.getByText("Preview · Sample data only")).toBeVisible();
@@ -17,8 +17,7 @@ test("dashboard identifies sample data and navigation opens placeholders", async
   await expect(page.locator("svg.recharts-surface")).toHaveCount(2);
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Transactions" }).click();
-  await expect(page.getByRole("heading", { name: "Transactions is coming later" })).toBeVisible();
-  await expect(page.getByText("No financial data is connected in this preview.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Transactions", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Transactions" })).toHaveAttribute("aria-current", "page");
 });
 

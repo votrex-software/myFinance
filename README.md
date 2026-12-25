@@ -64,7 +64,7 @@ The dashboard displays fictional sample figures for June 2026; it is not
 connected to financial records. Resize the browser to preview the mobile
 navigation. Use the theme button in the header to switch light and dark modes;
 the selection is remembered in the browser. The other navigation items open
-placeholder pages, except Accounts.
+placeholder pages, except Accounts and Transactions.
 
 ### Accounts
 
@@ -75,10 +75,10 @@ whole kyat. Other currencies use their standard decimal precision as provided
 by the runtime's currency data. Opening balances support up to 24 whole digits.
 
 Balances are calculated exactly as opening balance plus income and incoming
-transfers, minus expenses and outgoing transfers. Every stored transaction is
-treated as posted, including future-dated transactions; recurring templates
-do not affect balances until they become transactions. Transfers appear in
-both accounts. No currency conversion or cross-currency totals are performed.
+transfers, minus expenses and outgoing transfers. Every non-voided transaction
+is treated as posted, including future-dated transactions; recurring templates
+do not affect balances until they become transactions. Transfers appear in both
+accounts using each account's currency. There are no cross-currency totals.
 
 Currency and opening balance can only be changed before any transaction or
 recurring transaction references the account, including as a transfer
@@ -86,7 +86,38 @@ destination. Other account details remain editable. Archiving retains balances
 and transaction history; archived accounts remain visible and are marked
 Archived. There is currently no restore option. Existing accounts receive type
 Other and an opening balance of zero when the account migration is applied.
-Transaction creation and transfer entry are not part of this phase.
+### Transactions
+
+The Transactions page records income, expenses, and transfers. Amounts must
+be positive and respect the account currency's decimal precision; MMK amounts
+must be whole kyat. Income and expense categories are optional and must match
+the transaction type. Category management is not yet implemented. Dates are
+calendar dates in Asia/Yangon; an existing timestamp is retained when its
+calendar date is not changed.
+
+Transfers require two different owned accounts and never count as income or
+expenses. For different currencies, enter the number of destination units per
+one source unit. The destination amount is calculated using exact decimal
+arithmetic and rounded half-up to the destination currency's precision. Rates
+allow up to 24 whole digits and 18 fractional digits; amounts allow up to 24
+whole digits. A transfer is rejected if its converted amount rounds to zero
+or exceeds that limit. No exchange rate is fetched automatically, and fees
+are not included.
+
+Edits retain the previous values in an immutable revision record. Voiding
+requires confirmation, keeps the transaction and revision history, and removes
+its effects from account balances; voids cannot be undone. Concurrent edits
+are rejected if the transaction has changed since the form was opened. New
+transactions cannot reference archived accounts or categories; existing
+archived references may be retained when editing.
+
+Search covers descriptions and notes. Filters include date range, account,
+and category; dates are inclusive. Results can be sorted by date and are
+paginated. Voided records remain visible and are labeled. Existing
+same-currency transfers are preserved by the migration with an exchange rate
+of one; revisions begin with edits made after the migration. The migration
+rejects pre-existing non-finite transaction amounts rather than changing them;
+investigate such records and take a backup before resolving a migration error.
 
 PostgreSQL listens only on `127.0.0.1:55432` by default. Its named Docker
 volume persists when the container stops. PostgreSQL's initialization
@@ -121,20 +152,21 @@ npx tsc --noEmit
 npm run build
 ```
 
-The browser suite creates and removes a temporary owner and rate-limit
-entries in the disposable database. Do not run it concurrently with another
-test run.
+The suites create and remove test-only records in the disposable database.
+Cleanup temporarily disables the revision guard inside a database transaction,
+so the test database role must own that table. The migration test uses a
+temporary schema and rolls it back. Do not run the suites concurrently.
 
 ## Current scope
 
 The schema defaults to MMK and `Asia/Yangon`. Monetary values are PostgreSQL
 Decimal; MMK amounts must be whole kyat. Transfers are single records between
-different owned accounts of the same currency and cannot have a category.
+different owned accounts and cannot have a category.
 Budget date ranges are inclusive. Account and category deletion is restricted
 when referenced; archive fields are provided instead.
 
-The dashboard is a mock-data-only UI preview. Transaction entry, category/type
-matching, and recurrence scheduling are not implemented. Future operations
-must validate input and ownership server-side, prevent new activity on
-archived accounts, preserve history, use decimal arithmetic, and handle dates
-in the configured timezone.
+The dashboard is a mock-data-only UI preview. Category management, financial
+reports, and recurrence scheduling are not implemented. Future operations must
+validate input and ownership server-side, prevent new activity on archived
+accounts, preserve history, use decimal arithmetic, and handle dates in the
+configured timezone.

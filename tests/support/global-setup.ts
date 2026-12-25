@@ -18,10 +18,24 @@ export default async function globalSetup() {
   async function cleanup() {
     try {
       if (ownerId) {
-        await pool.query(`DELETE FROM "Transaction" WHERE "userId" = $1`, [ownerId]);
-        await pool.query(`DELETE FROM "RecurringTransaction" WHERE "userId" = $1`, [ownerId]);
-        await pool.query(`DELETE FROM "Account" WHERE "userId" = $1`, [ownerId]);
-        await pool.query(`DELETE FROM "User" WHERE "id" = $1`, [ownerId]);
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          await client.query(`ALTER TABLE "TransactionRevision" DISABLE TRIGGER "TransactionRevision_immutable"`);
+          await client.query(`DELETE FROM "TransactionRevision" WHERE "transactionId" IN (SELECT "id" FROM "Transaction" WHERE "userId" = $1)`, [ownerId]);
+          await client.query(`ALTER TABLE "TransactionRevision" ENABLE TRIGGER "TransactionRevision_immutable"`);
+          await client.query(`DELETE FROM "Transaction" WHERE "userId" = $1`, [ownerId]);
+          await client.query(`DELETE FROM "RecurringTransaction" WHERE "userId" = $1`, [ownerId]);
+          await client.query(`DELETE FROM "Account" WHERE "userId" = $1`, [ownerId]);
+          await client.query(`DELETE FROM "Category" WHERE "userId" = $1`, [ownerId]);
+          await client.query(`DELETE FROM "User" WHERE "id" = $1`, [ownerId]);
+          await client.query("COMMIT");
+        } catch (error) {
+          await client.query("ROLLBACK");
+          throw error;
+        } finally {
+          client.release();
+        }
       }
       if (attemptedSignupEmail) {
         await pool.query(`DELETE FROM "User" WHERE "email" = $1`, [attemptedSignupEmail]);

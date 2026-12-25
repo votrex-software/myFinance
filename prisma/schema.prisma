@@ -147,23 +147,40 @@ model Transaction {
   userId               String          @db.Uuid
   accountId            String          @db.Uuid
   destinationAccountId String?         @db.Uuid
+  destinationCurrency  String?         @db.VarChar(3)
+  destinationAmount    Decimal?        @db.Decimal
+  exchangeRate         Decimal?        @db.Decimal
   categoryId           String?         @db.Uuid
   type                 TransactionType
   amount               Decimal         @db.Decimal
   currency             String          @default("MMK") @db.VarChar(3)
   occurredAt           DateTime        @db.Timestamptz(3)
   description          String?
+  notes                String?
+  voidedAt             DateTime?       @db.Timestamptz(3)
   createdAt            DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
   user                 User            @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   account              Account         @relation("TransactionAccount", fields: [accountId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
-  destinationAccount   Account?        @relation("TransactionDestination", fields: [destinationAccountId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
+  destinationAccount   Account?        @relation("TransactionDestination", fields: [destinationAccountId, userId, destinationCurrency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
   category             Category?       @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+  revisions            TransactionRevision[]
 
   @@index([userId, occurredAt])
   @@index([accountId, userId, currency])
-  @@index([destinationAccountId, userId, currency])
+  @@index([destinationAccountId, userId, destinationCurrency])
   @@index([categoryId, userId])
+}
+
+model TransactionRevision {
+  id            String      @id @default(uuid()) @db.Uuid
+  transactionId String      @db.Uuid
+  action        String
+  snapshot      Json
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([transactionId, createdAt])
 }
 
 model Budget {

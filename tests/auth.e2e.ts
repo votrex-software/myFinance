@@ -79,7 +79,7 @@ test("login rejects wrong credentials, and logout revokes the database session",
   }
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Transactions" }).click();
-  await expect(page.getByRole("heading", { name: "Transactions is coming later" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Transactions", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goBack();

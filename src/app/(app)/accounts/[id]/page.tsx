@@ -59,10 +59,17 @@ async function AccountDetails({ params }: { params: Promise<{ id: string }> }) {
               return (
                 <li key={transaction.id} className="flex flex-wrap items-start justify-between gap-3 p-5">
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-medium">{transaction.description || label}</p>
-                    <p className="mt-1 break-words text-xs text-muted-foreground">{label} · {dateFormatter.format(transaction.occurredAt)}{transaction.category ? ` · ${transaction.category.name}` : ""}</p>
+                    <Link href={`/transactions/${transaction.id}`} className="break-words text-sm font-medium underline-offset-4 hover:underline">{transaction.description || label}</Link>
+                    <p className="mt-1 break-words text-xs text-muted-foreground">{label} · {dateFormatter.format(transaction.occurredAt)}{transaction.category ? ` · ${transaction.category.name}` : ""}{transaction.voidedAt ? " · Voided" : ""}</p>
                   </div>
-                  <p className="break-all text-sm font-semibold tabular-nums">{incoming ? "+" : "−"}{formatAccountAmount(transaction.amount.toFixed(), transaction.currency)}</p>
+                  <p className="break-all text-sm font-semibold tabular-nums">
+                    {incoming ? "+" : "−"}{formatAccountAmount(
+                      incoming && transaction.type === "TRANSFER" && transaction.destinationAmount
+                        ? transaction.destinationAmount.toFixed() : transaction.amount.toFixed(),
+                      incoming && transaction.type === "TRANSFER" && transaction.destinationCurrency
+                        ? transaction.destinationCurrency : transaction.currency,
+                    )}
+                  </p>
                 </li>
               );
             })}

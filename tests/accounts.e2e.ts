@@ -62,8 +62,8 @@ test("shows transfer history and balances on both accounts after archiving", asy
       [source, destination, userId],
     );
     await pool.query(
-      `INSERT INTO "Transaction" ("id", "userId", "accountId", "destinationAccountId", "type", "amount", "occurredAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, 'TRANSFER', 250, '2026-01-01T00:00:00Z', now())`,
+      `INSERT INTO "Transaction" ("id", "userId", "accountId", "destinationAccountId", "destinationCurrency", "destinationAmount", "exchangeRate", "type", "amount", "occurredAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, 'MMK', 250, 1, 'TRANSFER', 250, '2026-01-01T00:00:00Z', now())`,
       [randomUUID(), userId, source, destination],
     );
     await page.goto(`/accounts/${source}`);

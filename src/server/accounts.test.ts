@@ -36,7 +36,7 @@ describe("account management", () => {
     await prisma.transaction.createMany({ data: [
       { userId, accountId: source.id, type: "INCOME", amount: "100", occurredAt: new Date("2099-01-01T00:00:00Z") },
       { userId, accountId: source.id, type: "EXPENSE", amount: "20", occurredAt: new Date("2026-01-01T00:00:00Z") },
-      { userId, accountId: source.id, destinationAccountId: destination.id, type: "TRANSFER", amount: "30", occurredAt: new Date("2026-01-02T00:00:00Z") },
+      { userId, accountId: source.id, destinationAccountId: destination.id, destinationCurrency: "MMK", destinationAmount: "30", exchangeRate: "1", type: "TRANSFER", amount: "30", occurredAt: new Date("2026-01-02T00:00:00Z") },
     ] });
     const accounts = await listAccounts(prisma, userId);
     expect(accounts.find((account) => account.id === source.id)?.balance.toFixed()).toBe("123456789012345678901284");

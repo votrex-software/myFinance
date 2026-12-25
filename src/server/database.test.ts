@@ -67,8 +67,12 @@ async function insertTransaction(
 ) {
   return client.query(
     `INSERT INTO "Transaction"
-     ("id", "userId", "accountId", "destinationAccountId", "categoryId", "type", "amount", "occurredAt", "updatedAt")
-     VALUES ($1, $2, $3, $4, $5, $6, $7, now(), now())`,
+     ("id", "userId", "accountId", "destinationAccountId", "categoryId", "type", "amount", "occurredAt", "updatedAt",
+      "destinationCurrency", "destinationAmount", "exchangeRate")
+     VALUES ($1, $2, $3, $4, $5, $6::"TransactionType", $7::numeric, now(), now(),
+       CASE WHEN $6::"TransactionType" = 'TRANSFER' THEN 'MMK' END,
+       CASE WHEN $6::"TransactionType" = 'TRANSFER' THEN $7::numeric END,
+       CASE WHEN $6::"TransactionType" = 'TRANSFER' THEN 1 END)`,
     [randomUUID(), userId, accountId, destination, category, type, amount],
   );
 }
@@ -92,7 +96,7 @@ describe("database foundation", () => {
     expect(result.rows[0]).toEqual({ currency: "MMK", timezone: "Asia/Yangon" });
   });
 
-  it.each(["0", "-1", "1.5", "1.00001", "NaN"])("rejects invalid MMK transaction amount %s", async (amount) => {
+  it.each(["0", "-1", "1.5", "1.00001", "NaN", "Infinity"])("rejects invalid MMK transaction amount %s", async (amount) => {
     await expect(insertTransaction(amount, "EXPENSE")).rejects.toMatchObject({ code: "23514" });
   });
 

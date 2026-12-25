@@ -21,7 +21,7 @@ export async function listAccounts(prisma: PrismaClient, userId: string, account
         CASE
           WHEN t."accountId" = a."id" AND t."type" = 'INCOME' THEN t."amount"
           WHEN t."accountId" = a."id" AND t."type" IN ('EXPENSE', 'TRANSFER') THEN -t."amount"
-          WHEN t."destinationAccountId" = a."id" AND t."type" = 'TRANSFER' THEN t."amount"
+          WHEN t."destinationAccountId" = a."id" AND t."type" = 'TRANSFER' THEN t."destinationAmount"
           ELSE 0
         END
       ), 0) AS "balance",
@@ -30,7 +30,7 @@ export async function listAccounts(prisma: PrismaClient, userId: string, account
        OR EXISTS (SELECT 1 FROM "RecurringTransaction" r WHERE r."userId" = a."userId"
         AND (r."accountId" = a."id" OR r."destinationAccountId" = a."id"))) AS "hasHistory"
     FROM "Account" a
-    LEFT JOIN "Transaction" t ON t."userId" = a."userId"
+    LEFT JOIN "Transaction" t ON t."userId" = a."userId" AND t."voidedAt" IS NULL
       AND (t."accountId" = a."id" OR t."destinationAccountId" = a."id")
     WHERE a."userId" = ${userId}::uuid AND (${accountId}::uuid IS NULL OR a."id" = ${accountId}::uuid)
     GROUP BY a."id"
