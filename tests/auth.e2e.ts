@@ -3,6 +3,13 @@ import { expect, test } from "@playwright/test";
 import { Pool } from "pg";
 import { testDatabaseUrl } from "./support/test-database";
 
+test("health endpoint checks the database without exposing protected data", async ({ request }) => {
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ status: "ok" });
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
 const origin = "http://127.0.0.1:33181";
 const pool = new Pool({ connectionString: testDatabaseUrl() });
 

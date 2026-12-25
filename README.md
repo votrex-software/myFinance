@@ -48,8 +48,16 @@ client with `npx prisma generate` after schema changes or a fresh checkout.
 Use `prisma migrate dev` only on development databases; do not reset an existing
 database to resolve migration drift without reviewing the consequences.
 
+## Docker production setup
+
+Configure `.env.production` from `.env.production.example` and provision a
+trusted HTTPS reverse proxy. Follow the [production deployment guide](docs/deployment.md)
+for container setup, migrations, startup, updates, backups, restores, and
+troubleshooting. Production uses a separate database volume from local development.
+
 ## Documentation
 
 - [Features](docs/features.md)
 - [Authentication, security, and deployment](docs/security.md)
 - [Validation and testing](docs/testing.md)
+- [Docker production deployment](docs/deployment.md)

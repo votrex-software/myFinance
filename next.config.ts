@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  output: "standalone",
+  serverExternalPackages: ["pdfkit"],
   cacheComponents: true,
   partialPrefetching: true,
   outputFileTracingIncludes: {

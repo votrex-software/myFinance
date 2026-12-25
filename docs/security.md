@@ -27,3 +27,6 @@ the owner if exhausted. No Content Security Policy is currently configured;
 consider a tested nonce-based policy when deploying. Enforce HTTPS and access
 controls at the ingress and protect downloaded reports and database backups.
 This review is not an independent penetration test.
+
+See [Docker production deployment](deployment.md) for runtime environment,
+network, backup, and recovery procedures.
