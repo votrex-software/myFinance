@@ -1,36 +1,117 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MyFinance
 
-## Getting Started
+A private, single-user personal finance application foundation using Next.js,
+TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL 17, and Prisma 7.
 
-First, run the development server:
+## Local setup
+
+Requirements: Node.js 20.19+, 22.12+ (within those major versions), or 24+;
+npm; and Docker Compose.
+
+1. Copy `.env.example` to `.env`. Generate two **different** secrets, for
+   example by running `openssl rand -hex 32` twice. Set `POSTGRES_PASSWORD`
+   and the passwords in both database URLs to the first value, and set
+   `BETTER_AUTH_SECRET` to the second. Keep them private and never commit
+   `.env`. Keep the database user, port, and URLs consistent if changing them.
+   The test URL must point to the separate local `myfinance_test` database.
+2. Start the database and apply migrations:
+
+   ```bash
+   npm install
+   docker compose --env-file .env -f docker/compose.yaml up -d --wait
+   npx prisma validate
+   npx prisma generate
+   npx prisma migrate dev
+   ```
+
+3. Run `npm run auth:provision` in an interactive terminal. Enter the owner's
+   email and a password of 15–128 characters; password input is hidden. Public
+   registration is disabled. If a single existing user has the same email
+   and no credentials, provisioning attaches credentials without changing
+   that user's profile. It refuses to overwrite existing credentials.
+4. Run `npm run dev`, open http://localhost:3000, and sign in.
+
+The authentication migration requires at most one existing user. If a
+database has multiple users, it fails rather than deleting or merging data.
+Back up and reconcile the records deliberately before applying it. For
+deployed databases, use `npx prisma migrate deploy`, not `migrate dev`.
+
+### Authentication and deployment
+
+Passwords are hashed with Argon2id. Database-backed sessions expire after
+12 hours without renewal and are revoked on logout. The session cookie is
+HttpOnly and SameSite=Lax; it is Secure in production. Login accepts at most
+five attempts per 15 minutes across the entire application, including
+successful attempts. Forwarded IP headers are ignored, so repeated requests
+from anyone can temporarily block the owner; wait for the limit to expire.
+
+For production, set `BETTER_AUTH_URL` to the exact public HTTPS origin and
+provide a separate, strong `BETTER_AUTH_SECRET` through secure deployment
+configuration. Terminate TLS at a trusted ingress and prevent direct HTTP
+access to the application, including through the internal network. The app
+requires an HTTPS origin in production and sends HSTS and other security
+headers. Protect database access and back up the database and secret securely.
+There is no password-reset or recovery flow; provisioning will not replace
+existing credentials.
+
+Dashboard pages are checked on the server as well as at the request proxy.
+Future API routes and Server Actions must also check the session and enforce
+ownership server-side; never rely solely on UI or proxy checks.
+
+### UI preview
+
+The dashboard displays fictional sample figures for June 2026; it is not
+connected to financial records. Resize the browser to preview the mobile
+navigation. Use the theme button in the header to switch light and dark modes;
+the selection is remembered in the browser. The other navigation items open
+placeholder pages.
+
+PostgreSQL listens only on `127.0.0.1:55432` by default. Its named Docker
+volume persists when the container stops. PostgreSQL's initialization
+credentials only apply when the volume is first created; changing `.env` does
+not change credentials in an existing database. Keep backups before changing
+or removing the volume. Never run `docker compose down -v` on data you want
+to retain.
+
+Prisma loads `.env` through `prisma.config.ts`. Regenerate the ignored Prisma
+client with `npx prisma generate` after schema changes or a fresh checkout.
+Use `prisma migrate dev` only on development databases; do not reset an existing
+database to resolve migration drift without reviewing the consequences.
+
+## Validation
+
+Tests require a separate, disposable PostgreSQL service. Its data is kept in
+tmpfs and is lost when the service is recreated. Do not point
+`TEST_DATABASE_URL` at application or production data. The test database must
+be empty before browser tests; run the two test suites sequentially because
+they share it.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose --env-file .env -f docker/compose.yaml --profile test up -d --wait db-test
+npm run db:test:migrate
+npx prisma validate
+npx prisma generate
+npm run test
+npx playwright install chromium
+npm run test:e2e
+npm run lint
+npx tsc --noEmit
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The browser suite creates and removes a temporary owner and rate-limit
+entries in the disposable database. Do not run it concurrently with another
+test run.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Current scope
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The schema defaults to MMK and `Asia/Yangon`. Monetary values are PostgreSQL
+Decimal; MMK amounts must be whole kyat. Transfers are single records between
+different owned accounts of the same currency and cannot have a category.
+Budget date ranges are inclusive. Account and category deletion is restricted
+when referenced; archive fields are provided instead.
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The dashboard is a mock-data-only UI preview. Financial operations,
+category/type matching, and recurrence scheduling are not implemented. Future
+operations must validate input and ownership server-side, preserve history,
+use decimal arithmetic, and handle dates in the configured timezone.

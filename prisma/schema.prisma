@@ -1,0 +1,202 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+model User {
+  id                    String                 @id @default(uuid()) @db.Uuid
+  email                 String                 @unique
+  name                  String                 @default("Owner")
+  emailVerified         Boolean                @default(false)
+  image                 String?
+  ownerSlot             Boolean                @unique @default(true)
+  currency              String                 @default("MMK") @db.VarChar(3)
+  timezone              String                 @default("Asia/Yangon")
+  createdAt             DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime               @updatedAt @db.Timestamptz(3)
+  accounts              Account[]
+  categories            Category[]
+  transactions          Transaction[]
+  budgets               Budget[]
+  recurringTransactions RecurringTransaction[]
+  authAccounts          AuthAccount[]
+  sessions              AuthSession[]
+}
+
+model AuthAccount {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @db.Timestamptz(3)
+  token     String   @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuthVerification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+model AuthRateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+}
+
+model Account {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  userId             String                 @db.Uuid
+  name               String
+  currency           String                 @default("MMK") @db.VarChar(3)
+  archivedAt         DateTime?              @db.Timestamptz(3)
+  createdAt          DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime               @updatedAt @db.Timestamptz(3)
+  user               User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  transactions       Transaction[]          @relation("TransactionAccount")
+  incomingTransfers  Transaction[]          @relation("TransactionDestination")
+  recurring          RecurringTransaction[] @relation("RecurringAccount")
+  recurringTransfers RecurringTransaction[] @relation("RecurringDestination")
+
+  @@unique([id, userId, currency])
+  @@index([userId])
+}
+
+model Category {
+  id                    String                 @id @default(uuid()) @db.Uuid
+  userId                String                 @db.Uuid
+  name                  String
+  type                  CategoryType
+  archivedAt            DateTime?              @db.Timestamptz(3)
+  createdAt             DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime               @updatedAt @db.Timestamptz(3)
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  transactions          Transaction[]
+  budgets               Budget[]
+  recurringTransactions RecurringTransaction[]
+
+  @@unique([id, userId])
+  @@index([userId])
+}
+
+model Transaction {
+  id                   String          @id @default(uuid()) @db.Uuid
+  userId               String          @db.Uuid
+  accountId            String          @db.Uuid
+  destinationAccountId String?         @db.Uuid
+  categoryId           String?         @db.Uuid
+  type                 TransactionType
+  amount               Decimal         @db.Decimal
+  currency             String          @default("MMK") @db.VarChar(3)
+  occurredAt           DateTime        @db.Timestamptz(3)
+  description          String?
+  createdAt            DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime        @updatedAt @db.Timestamptz(3)
+  user                 User            @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account              Account         @relation("TransactionAccount", fields: [accountId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
+  destinationAccount   Account?        @relation("TransactionDestination", fields: [destinationAccountId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
+  category             Category?       @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, occurredAt])
+  @@index([accountId, userId, currency])
+  @@index([destinationAccountId, userId, currency])
+  @@index([categoryId, userId])
+}
+
+model Budget {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  categoryId String   @db.Uuid
+  amount     Decimal  @db.Decimal
+  currency   String   @default("MMK") @db.VarChar(3)
+  startDate  DateTime @db.Date
+  endDate    DateTime @db.Date
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category   Category @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, startDate, endDate])
+  @@index([categoryId, userId])
+}
+
+model RecurringTransaction {
+  id                   String              @id @default(uuid()) @db.Uuid
+  userId               String              @db.Uuid
+  accountId            String              @db.Uuid
+  destinationAccountId String?             @db.Uuid
+  categoryId           String?             @db.Uuid
+  type                 TransactionType
+  amount               Decimal             @db.Decimal
+  currency             String              @default("MMK") @db.VarChar(3)
+  frequency            RecurrenceFrequency
+  interval             Int                 @default(1)
+  nextRunAt            DateTime            @db.Timestamptz(3)
+  endsAt               DateTime?           @db.Timestamptz(3)
+  description          String?
+  archivedAt           DateTime?           @db.Timestamptz(3)
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(3)
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account              Account             @relation("RecurringAccount", fields: [accountId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
+  destinationAccount   Account?            @relation("RecurringDestination", fields: [destinationAccountId, userId, currency], references: [id, userId, currency], onDelete: Restrict, onUpdate: Restrict)
+  category             Category?           @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, nextRunAt])
+  @@index([accountId, userId, currency])
+  @@index([destinationAccountId, userId, currency])
+  @@index([categoryId, userId])
+}
