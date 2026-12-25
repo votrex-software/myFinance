@@ -31,6 +31,10 @@ COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/prisma.config.ts ./
 COPY --from=build --chown=node:node /app/docker/validate-production-env.mjs /app/docker/start.sh ./docker/
+# The email worker (started by start.sh) runs from source with tsx.
+COPY --from=build --chown=node:node /app/src ./src
+COPY --from=build --chown=node:node /app/scripts/email-worker.ts ./scripts/
+COPY --from=build --chown=node:node /app/tsconfig.json ./
 USER node
 EXPOSE 3000
 ENTRYPOINT ["/bin/sh", "/app/docker/start.sh"]
