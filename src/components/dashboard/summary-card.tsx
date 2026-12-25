@@ -1,16 +1,17 @@
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatMMK } from "@/lib/currency";
+import { formatAccountAmount } from "@/lib/accounts";
 
 type SummaryCardProps = {
   label: string;
   amount: string;
   note: string;
   icon: LucideIcon;
+  currency: string;
   featured?: boolean;
 };
 
-export function SummaryCard({ label, amount, note, icon: Icon, featured = false }: SummaryCardProps) {
+export function SummaryCard({ label, amount, note, icon: Icon, currency, featured = false }: SummaryCardProps) {
   return (
     <Card className={featured
       ? "gap-0 rounded-2xl bg-emerald-800 py-0 text-white ring-0 dark:bg-emerald-900"
@@ -24,8 +25,8 @@ export function SummaryCard({ label, amount, note, icon: Icon, featured = false 
             <Icon aria-hidden="true" className="size-[19px]" strokeWidth={1.8} />
           </span>
         </div>
-        <p className="mt-4 whitespace-nowrap text-xl font-semibold tracking-tight tabular-nums xl:text-[clamp(1.05rem,1.3vw,1.5rem)]">
-          {formatMMK(BigInt(amount))}
+        <p className="mt-4 break-all text-xl font-semibold tracking-tight tabular-nums xl:text-[clamp(1.05rem,1.3vw,1.5rem)]">
+          {formatAccountAmount(amount, currency)}
         </p>
         <p className={featured ? "mt-3 text-xs text-emerald-100/80" : "mt-3 text-xs text-muted-foreground"}>{note}</p>
       </CardContent>

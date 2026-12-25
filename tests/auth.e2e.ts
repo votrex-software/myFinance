@@ -64,7 +64,7 @@ test("login rejects wrong credentials, and logout revokes the database session",
 
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "A clearer view of your money." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Debt dashboard" })).toBeVisible();
   const cookie = (await context.cookies()).find((item) => item.name === "better-auth.session_token");
   expect(cookie).toBeDefined();
   expect(cookie?.httpOnly).toBe(true);

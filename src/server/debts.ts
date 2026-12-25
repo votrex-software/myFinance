@@ -4,8 +4,13 @@ import { databaseDate, debtCreateSchema, debtEditSchema, debtStatus, type DebtCr
 export class DebtError extends Error {}
 
 type DebtRow = Debt & { contactName: string; totalPaid: Prisma.Decimal; remaining: Prisma.Decimal; progress: Prisma.Decimal };
+type DebtFilters = {
+  id?: string; contactId?: string; type?: "RECEIVABLE" | "PAYABLE"; status?: DebtStatus;
+  currency?: string; startFrom?: string; startTo?: string; paymentFrom?: string; paymentTo?: string;
+  hasPeriodPayment?: boolean; outstanding?: boolean;
+};
 
-async function debtRows(prisma: PrismaClient, userId: string, filters: { id?: string; contactId?: string; type?: "RECEIVABLE" | "PAYABLE" }) {
+async function debtRows(prisma: PrismaClient, userId: string, filters: DebtFilters) {
   const rows = await prisma.$queryRaw<DebtRow[]>`
     SELECT d.*, c."name" AS "contactName",
       COALESCE(p."paid", 0)::numeric AS "totalPaid",
@@ -22,6 +27,15 @@ async function debtRows(prisma: PrismaClient, userId: string, filters: { id?: st
       AND (${filters.id ?? null}::uuid IS NULL OR d."id" = ${filters.id ?? null}::uuid)
       AND (${filters.contactId ?? null}::uuid IS NULL OR d."contactId" = ${filters.contactId ?? null}::uuid)
       AND (${filters.type ?? null}::"DebtType" IS NULL OR d."debtType" = ${filters.type ?? null}::"DebtType")
+      AND (${filters.currency ?? null}::text IS NULL OR d."currency" = ${filters.currency ?? null}::text)
+      AND (${filters.startFrom ?? null}::date IS NULL OR d."startDate" >= ${filters.startFrom ?? null}::date)
+      AND (${filters.startTo ?? null}::date IS NULL OR d."startDate" <= ${filters.startTo ?? null}::date)
+      AND (${filters.outstanding ?? false}::boolean = false OR d."principalAmount" - COALESCE(p."paid", 0) > 0)
+      AND (${filters.hasPeriodPayment ?? false}::boolean = false OR EXISTS (
+        SELECT 1 FROM "DebtPayment" f WHERE f."debtId" = d."id" AND f."userId" = d."userId" AND f."voidedAt" IS NULL
+          AND (${filters.paymentFrom ?? null}::date IS NULL OR f."paymentDate" >= ${filters.paymentFrom ?? null}::date)
+          AND (${filters.paymentTo ?? null}::date IS NULL OR f."paymentDate" <= ${filters.paymentTo ?? null}::date)
+      ))
     ORDER BY d."archivedAt" NULLS FIRST, d."createdAt" DESC, d."id"
   `;
   const now = new Date();
@@ -37,7 +51,7 @@ async function debtRows(prisma: PrismaClient, userId: string, filters: { id?: st
   });
 }
 
-export async function listDebts(prisma: PrismaClient, userId: string, filters: { contactId?: string; type?: "RECEIVABLE" | "PAYABLE"; status?: DebtStatus } = {}) {
+export async function listDebts(prisma: PrismaClient, userId: string, filters: DebtFilters = {}) {
   const debts = await debtRows(prisma, userId, filters);
   return debts.filter((debt) => !filters.status || debt.status === filters.status);
 }

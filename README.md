@@ -1,6 +1,6 @@
 # MyFinance
 
-A private, single-user personal finance application foundation using Next.js,
+A private, single-user personal debt ledger using Next.js,
 TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL 17, and Prisma 7.
 
 ## Local setup
@@ -60,11 +60,35 @@ ownership server-side; never rely solely on UI or proxy checks.
 
 ### UI preview
 
-The dashboard displays fictional sample figures for June 2026; it is not
-connected to financial records. Resize the browser to preview the mobile
-navigation. Use the theme button in the header to switch light and dark modes;
-the selection is remembered in the browser. The other navigation items open
-placeholder pages, except Accounts, Transactions, Categories, Contacts, and Debts.
+The dashboard displays the signed-in owner's actual debt ledger, with empty
+states when there is no data. Resize the browser to preview mobile navigation.
+Use the theme button in the header to switch light and dark modes; the selection
+is remembered in the browser. Budgets, Reports, and Settings are placeholders.
+
+### Debt dashboard
+
+Select one currency at a time; MMK is the default. No amounts are converted or
+combined across currencies. Total receivable and payable are sums of original
+principal for debts started in the selected period. Payments received and made
+are sums of non-voided payments whose payment dates fall in the period.
+Outstanding is original principal minus all non-voided payments, including
+future-dated payments; overdue totals sum those outstanding balances for debts
+due before today. Outstanding, overdue, and status are current snapshots across
+all dates, not historical period-end balances. Archived debts are included.
+Interest and fees are unsupported and therefore zero.
+
+Dates use Asia/Yangon and ranges are inclusive. Seven- and thirty-day presets
+include today. Three- and six-month presets subtract calendar months from today,
+clamping to the last day when needed; this year starts January 1. All time has
+no date bounds and includes future dates. Custom ranges require both dates.
+Monthly charts use debt start and payment dates and show at most 24 months with
+activity per page; exact amounts are available in their tables.
+
+Activities use creation or last-update timestamps rather than transaction
+dates. Upcoming due dates ignore the period filter. Each activity page shows
+up to five entries per section. "Recently paid" lists currently paid debts by
+the latest update of a valid payment; this is a proxy, not a recorded paid
+timestamp. A debt's last update may be its creation or archive time.
 
 ### Accounts
 
@@ -230,8 +254,8 @@ different owned accounts and cannot have a category.
 Budget date ranges are inclusive. Account and category deletion is restricted
 when referenced; archive fields are provided instead.
 
-The dashboard is a mock-data-only UI preview. Interest, fees, financial reports,
-and recurrence scheduling are not implemented. Future operations must
+Interest, fees, standalone financial reports, and recurrence scheduling are
+not implemented. Future operations must
 validate input and ownership server-side, prevent new activity on archived
 accounts, preserve history, use decimal arithmetic, and handle dates in the
 configured timezone.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Leaf, Sparkles } from "lucide-react";
+import { Leaf } from "lucide-react";
 import { navigation } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -48,15 +48,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         })}
       </nav>
 
-      <div className="mt-auto pb-5 pt-8">
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-          <Sparkles aria-hidden="true" className="mb-3 size-4 text-emerald-700 dark:text-emerald-400" />
-          <p className="text-sm font-semibold">Dashboard preview</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            Dashboard figures are sample data, not your finances.
-          </p>
-        </div>
-      </div>
+      <div className="mt-auto pb-5 pt-8 text-xs text-muted-foreground">Private debt ledger</div>
     </div>
   );
 }
