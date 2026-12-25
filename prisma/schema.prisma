@@ -54,6 +54,19 @@ enum PaymentMethod {
   OTHER
 }
 
+enum ReminderType {
+  BEFORE_DUE_DATE
+  ON_DUE_DATE
+  OVERDUE
+  CUSTOM
+}
+
+enum ReminderStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   email                 String                 @unique
@@ -75,6 +88,7 @@ model User {
   sessions              AuthSession[]
   contacts              Contact[]
   debts                 Debt[]
+  reminders             Reminder[]
 }
 
 model Contact {
@@ -115,10 +129,31 @@ model Debt {
   user            User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   contact         Contact          @relation(fields: [contactId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
   payments        DebtPayment[]
+  reminders       Reminder[]
 
+  @@unique([id, userId])
   @@unique([id, userId, currency])
   @@index([userId, dueDate])
   @@index([contactId, userId])
+}
+
+model Reminder {
+  id                 String         @id @default(uuid()) @db.Uuid
+  userId             String         @db.Uuid
+  debtId             String         @db.Uuid
+  reminderDate       DateTime       @db.Date
+  reminderType       ReminderType
+  message            String
+  status             ReminderStatus @default(PENDING)
+  cancellationReason String?
+  completedAt        DateTime?      @db.Timestamptz(3)
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(3)
+  user               User           @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  debt               Debt           @relation(fields: [debtId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, status, reminderDate])
+  @@index([debtId, userId])
 }
 
 model DebtPayment {

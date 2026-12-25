@@ -33,8 +33,9 @@ export function DebtForm({ debt, requestId, contacts, today }: { debt?: Existing
       <div className="space-y-2"><label className="text-sm font-medium" htmlFor={`${id}-title`}>Title</label><input id={`${id}-title`} name="title" value={values.title} onChange={(event) => change("title", event.target.value)} maxLength={200} required className={field} /></div>
       <div className="space-y-2"><label className="text-sm font-medium" htmlFor={`${id}-start`}>Start date</label><input id={`${id}-start`} name="startDate" type="date" value={values.startDate} onChange={(event) => change("startDate", event.target.value)} required className={field} /></div>
       <div className="space-y-2"><label className="text-sm font-medium" htmlFor={`${id}-due`}>Due date (optional)</label><input id={`${id}-due`} name="dueDate" type="date" value={values.dueDate} onChange={(event) => change("dueDate", event.target.value)} className={field} /></div>
+      {debt && <p className="text-xs text-muted-foreground">Changing or removing the due date cancels pending due-date-based reminders; custom reminders remain.</p>}
       <div className="space-y-2"><label className="text-sm font-medium" htmlFor={`${id}-notes`}>Notes (optional)</label><textarea id={`${id}-notes`} name="notes" value={values.notes} onChange={(event) => change("notes", event.target.value)} maxLength={2000} className={`${field} h-24 py-2`} /></div>
-      <p className="text-xs text-muted-foreground">No interest is applied. Payments are not yet supported; outstanding principal equals the original principal.</p>
+      <p className="text-xs text-muted-foreground">No interest is applied. Outstanding balances account for valid payments.</p>
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
       <div className="flex items-center gap-4"><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save debt"}</Button><Link href={debt ? `/debts/${debt.id}` : "/debts"} className="text-sm underline">Cancel</Link></div>
     </form>

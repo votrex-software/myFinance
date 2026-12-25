@@ -12,7 +12,7 @@ import { requireSession } from "@/server/require-session";
 export type ContactActionState = { error: string };
 
 function refresh() {
-  for (const path of ["/", "/contacts", "/debts", "/debts/new"]) revalidatePath(path);
+  for (const path of ["/", "/contacts", "/debts", "/debts/new", "/reminders", "/notifications", "/due-dates"]) revalidatePath(path);
   for (const path of ["/contacts/[id]", "/contacts/[id]/edit", "/debts/[id]"]) revalidatePath(path, "page");
 }
 

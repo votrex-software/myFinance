@@ -2,6 +2,7 @@ import { Prisma, type DebtPayment, type PrismaClient } from "../generated/prisma
 import { databaseDate, dateValue } from "../lib/debts";
 import { paymentSchema, type PaymentInput } from "../lib/payments";
 import { validMoney } from "../lib/transactions";
+import { cancelRemindersIfPaid } from "./reminders";
 
 export class PaymentError extends Error {}
 
@@ -75,11 +76,13 @@ export async function createPayment(prisma: PrismaClient, userId: string, debtId
     if (debt.archivedAt) throw new PaymentError("Cannot add a payment to an archived debt.");
     if (!validMoney(data.amount, debt.currency)) throw new PaymentError(`Enter a positive amount with valid ${debt.currency} precision.`);
     await available(tx, userId, debtId, data.amount, null);
-    return tx.debtPayment.create({ data: {
+    const payment = await tx.debtPayment.create({ data: {
       ...(id ? { id } : {}), debtId, userId, currency: debt.currency, amount: data.amount,
       paymentDate: databaseDate(data.paymentDate), paymentMethod: data.paymentMethod,
       referenceNumber: data.referenceNumber || null, notes: data.notes || null,
     } });
+    await cancelRemindersIfPaid(tx, userId, debtId);
+    return payment;
   });
 }
 
@@ -96,6 +99,7 @@ export async function updatePayment(prisma: PrismaClient, userId: string, debtId
       referenceNumber: data.referenceNumber || null, notes: data.notes || null,
       updatedAt: new Date(Math.max(Date.now(), payment.updatedAt.getTime() + 1)),
     } });
+    await cancelRemindersIfPaid(tx, userId, debtId);
   });
 }
 

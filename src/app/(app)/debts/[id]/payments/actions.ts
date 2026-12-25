@@ -12,8 +12,8 @@ import { requireSession } from "@/server/require-session";
 export type PaymentActionState = { error: string };
 
 function refresh() {
-  for (const path of ["/", "/debts", "/contacts"]) revalidatePath(path);
-  for (const path of ["/debts/[id]", "/debts/[id]/payments/new", "/debts/[id]/payments/[paymentId]", "/debts/[id]/payments/[paymentId]/edit", "/contacts/[id]"]) revalidatePath(path, "page");
+  for (const path of ["/", "/debts", "/contacts", "/reminders", "/due-dates", "/notifications"]) revalidatePath(path);
+  for (const path of ["/debts/[id]", "/debts/[id]/payments/new", "/debts/[id]/payments/[paymentId]", "/debts/[id]/payments/[paymentId]/edit", "/contacts/[id]", "/reminders/[id]", "/reminders/[id]/edit"]) revalidatePath(path, "page");
 }
 
 function failure(error: unknown): PaymentActionState {

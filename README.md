@@ -184,9 +184,10 @@ Debts are receivables (money lent) or payables (money borrowed). Each uses a
 positive original principal and an ISO currency, defaulting to MMK. MMK amounts
 must be whole kyat. Original principal, currency, direction, and contact are
 immutable after creation; review them carefully. Deleting a debt with no payment
-history permanently removes the debt and its principal. A debt with any payment
-history, including voided payments, is archived instead. Archived debts remain
-in the ledger and its filters. There is no restore option.
+or reminder history permanently removes the debt and its principal. A debt
+with any payment or reminder history, including voided payments and cancelled
+reminders, is archived instead. Archived debts remain in the ledger and its
+filters. There is no restore option.
 
 The Budgets page lists existing budgets and allows confirmed permanent deletion.
 Budget creation and editing are not yet available.
@@ -214,6 +215,34 @@ balance is paid; otherwise it is overdue when its due date is before the
 current calendar date in Asia/Yangon. Remaining debts are partially paid if
 they have payments, and active otherwise, including future-starting debts.
 Overdue partially paid debts display both states.
+
+### Due dates and reminders
+
+The Due dates page separates upcoming dates (after today), debts due today,
+overdue debts, and outstanding debts with no due date. Paid debts are excluded;
+archived debts remain visible. Calendar dates use Asia/Yangon.
+
+Create reminders manually from a debt or the Reminders page. A due-date-based
+reminder must be scheduled strictly before, exactly on, or strictly after the
+due date according to its type. Custom reminders can use any valid date and do
+not require a due date. New reminders cannot be created for paid or archived
+debts; pending reminders for archived debts remain visible and can be completed
+or cancelled, but cannot be edited.
+
+Upcoming reminders include today; overdue reminders are pending reminders dated
+before today. Deleting a reminder cancels it and retains its history. Completed
+and cancelled reminders cannot be edited or deleted. Pending reminders may be
+edited; earlier pending values are not separately audited. A debt cannot have
+more than one non-cancelled reminder of the same type and date. Cancelling one
+allows a replacement. Changes to a debt's due date cancel pending due-date-based
+reminders, while custom reminders remain. Paying the balance in full cancels
+all pending reminders. If a payment is later corrected or voided, cancelled
+reminders are not restored automatically; schedule new ones if needed.
+
+The notification center displays debt due dates and reminder states in the app.
+There is no unread/read tracking or background scheduler in this phase: dates
+are evaluated when pages are opened. No email, SMS, push, or external messages
+are sent, and no notification provider or scheduler configuration is required.
 
 PostgreSQL listens only on `127.0.0.1:55432` by default. Its named Docker
 volume persists when the container stops. PostgreSQL's initialization
@@ -249,7 +278,7 @@ npm run build
 ```
 
 The suites create and remove test-only records in the disposable database.
-Cleanup temporarily disables the revision, debt, and payment guards inside a
+Cleanup temporarily disables the reminder, revision, debt, and payment guards inside a
 database transaction, so the test database role must own those tables. The
 migration test uses a temporary schema and rolls it back. Do not run the suites
 concurrently.

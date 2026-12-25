@@ -1,5 +1,6 @@
 import { Prisma, type Debt, type PrismaClient } from "../generated/prisma/client";
 import { databaseDate, debtCreateSchema, debtEditSchema, debtStatus, type DebtCreateInput, type DebtEditInput, type DebtStatus } from "../lib/debts";
+import { cancelDueDateReminders } from "./reminders";
 
 export class DebtError extends Error {}
 
@@ -89,6 +90,9 @@ export async function updateDebt(prisma: PrismaClient, userId: string, id: strin
     const debt = await tx.debt.findFirstOrThrow({ where: { id, userId } });
     if (debt.updatedAt.toISOString() !== expectedUpdatedAt) throw new DebtError("This debt changed. Reload it before trying again.");
     const data = parsed.data;
+    if ((debt.dueDate ? debt.dueDate.toISOString().slice(0, 10) : "") !== data.dueDate) {
+      await cancelDueDateReminders(tx, userId, id);
+    }
     await tx.debt.update({ where: { id }, data: {
       title: data.title, startDate: databaseDate(data.startDate),
       dueDate: data.dueDate ? databaseDate(data.dueDate) : null, notes: data.notes || null,
@@ -108,8 +112,12 @@ export async function deleteDebt(prisma: PrismaClient, userId: string, id: strin
       SELECT "archivedAt" FROM "Debt" WHERE "id" = ${id}::uuid AND "userId" = ${userId}::uuid FOR UPDATE
     `;
     if (!debt) throw new DebtError("Debt not found.");
-    if (await tx.debtPayment.count({ where: { debtId: id, userId } })) {
-      if (debt.archivedAt) throw new DebtError("This debt has payment history and is already archived.");
+    const [payments, reminders] = await Promise.all([
+      tx.debtPayment.count({ where: { debtId: id, userId } }),
+      tx.reminder.count({ where: { debtId: id, userId } }),
+    ]);
+    if (payments || reminders) {
+      if (debt.archivedAt) throw new DebtError("This debt has payment or reminder history and is already archived.");
       await tx.debt.update({ where: { id }, data: { archivedAt: new Date() } });
       return "archived" as const;
     }
