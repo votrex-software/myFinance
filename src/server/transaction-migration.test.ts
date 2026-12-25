@@ -129,4 +129,32 @@ describe("transaction migration", () => {
       }
     }
   });
+
+  it("adds the debt ledger without altering existing financial records", async () => {
+    const client = await pool.connect();
+    const schema = `migration_test_${randomUUID().replaceAll("-", "")}`;
+    try {
+      await client.query("BEGIN");
+      await client.query(`CREATE SCHEMA "${schema}"`);
+      await client.query(`SET LOCAL search_path TO "${schema}", pg_catalog`);
+      for (const migration of migrations) await applyMigration(client, migration);
+      await applyMigration(client, "20261225064103_add_category_management");
+      const owner = randomUUID();
+      const account = randomUUID();
+      const category = randomUUID();
+      const transaction = randomUUID();
+      await client.query(`INSERT INTO "User" ("id", "email", "updatedAt") VALUES ($1, $2, now())`, [owner, `${owner}@example.invalid`]);
+      await client.query(`INSERT INTO "Account" ("id", "userId", "name", "openingBalance", "updatedAt") VALUES ($1, $2, 'Cash', 900, now())`, [account, owner]);
+      await client.query(`INSERT INTO "Category" ("id", "userId", "name", "type", "updatedAt") VALUES ($1, $2, 'Food', 'EXPENSE', now())`, [category, owner]);
+      await client.query(`INSERT INTO "Transaction" ("id", "userId", "accountId", "categoryId", "type", "amount", "description", "occurredAt", "updatedAt") VALUES ($1, $2, $3, $4, 'EXPENSE', 50, 'Lunch', now(), now())`, [transaction, owner, account, category]);
+      const before = await client.query(`SELECT row_to_json(t) AS row FROM "Transaction" t WHERE "id" = $1`, [transaction]);
+      await applyMigration(client, "20261225070000_add_contacts_and_debts");
+      const after = await client.query(`SELECT row_to_json(t) AS row FROM "Transaction" t WHERE "id" = $1`, [transaction]);
+      expect(after.rows).toEqual(before.rows);
+      expect((await client.query(`SELECT "openingBalance"::text FROM "Account" WHERE "id" = $1`, [account])).rows[0].openingBalance).toBe("900");
+      expect((await client.query(`SELECT count(*)::int AS count FROM "Debt"`)).rows[0].count).toBe(0);
+    } finally {
+      try { await client.query("ROLLBACK"); } finally { client.release(); }
+    }
+  });
 });

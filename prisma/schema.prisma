@@ -33,6 +33,20 @@ enum RecurrenceFrequency {
   YEARLY
 }
 
+enum ContactType {
+  PERSONAL
+  BUSINESS
+}
+
+enum DebtType {
+  RECEIVABLE
+  PAYABLE
+}
+
+enum DebtInterestType {
+  NONE
+}
+
 model User {
   id                    String                 @id @default(uuid()) @db.Uuid
   email                 String                 @unique
@@ -52,6 +66,50 @@ model User {
   recurringTransactions RecurringTransaction[]
   authAccounts          AuthAccount[]
   sessions              AuthSession[]
+  contacts              Contact[]
+  debts                 Debt[]
+}
+
+model Contact {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @db.Uuid
+  name        String
+  contactType ContactType
+  phoneNumber String?
+  email       String?
+  address     String?
+  notes       String?
+  archivedAt  DateTime?   @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @db.Timestamptz(3)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  debts       Debt[]
+
+  @@unique([id, userId])
+  @@index([userId, name])
+}
+
+model Debt {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String           @db.Uuid
+  contactId       String           @db.Uuid
+  debtType        DebtType
+  title           String
+  principalAmount Decimal          @db.Decimal
+  currency        String           @default("MMK") @db.VarChar(3)
+  startDate       DateTime         @db.Date
+  dueDate         DateTime?        @db.Date
+  interestType    DebtInterestType @default(NONE)
+  interestRate    Decimal?         @db.Decimal
+  notes           String?
+  archivedAt      DateTime?        @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contact         Contact          @relation(fields: [contactId, userId], references: [id, userId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, dueDate])
+  @@index([contactId, userId])
 }
 
 model AuthAccount {
