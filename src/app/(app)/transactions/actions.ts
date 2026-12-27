@@ -34,6 +34,7 @@ function refreshFinancialPages() {
   revalidatePath("/categories");
   revalidatePath("/categories/[id]", "page");
   revalidatePath("/categories/[id]/edit", "page");
+  revalidatePath("/budgets");
 }
 
 function failure(error: unknown): TransactionActionState {

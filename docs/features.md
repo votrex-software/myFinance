@@ -178,8 +178,21 @@ with any payment or reminder history, including voided payments and cancelled
 reminders, is archived instead. Archived debts remain in the ledger and its
 filters. There is no restore option.
 
-The Budgets page lists existing budgets and allows confirmed permanent deletion.
-Budget creation and editing are not yet available.
+The Budgets page creates, edits, and permanently deletes spending budgets for
+expense categories. Each budget has a positive amount, a supported ISO currency,
+and an inclusive start and end date; the end date cannot precede the start date.
+New budgets cannot use archived or income categories. An existing budget can
+retain its archived category when other details are edited. Amounts follow the
+selected currency's precision (MMK uses whole kyat).
+
+Progress uses the all-time sum of matching non-voided expense transactions in
+the same category and currency whose Asia/Yangon calendar date falls within the
+inclusive budget range. Future-dated expenses count immediately; voided
+transactions, income, transfers, other categories, and other currencies do not.
+Currencies are never converted or combined. The list shows spent, remaining or
+over-budget amounts, and a truncated two-decimal percentage. Budgets are
+independent planning records and do not create transactions or change account
+balances.
 
 This phase supports **no-interest debts only**; fixed interest, other interest
 calculations, and fees are not supported. Debt entries and payments do not
