@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "../generated/prisma/client";
-import { paymentReceiptEmail, senderFromAddress, type EmailSnapshot } from "../lib/email";
+import { emailSnapshotSchema, paymentReceiptEmail, senderFromAddress, type EmailSnapshot } from "../lib/email";
 import { testDatabaseUrl } from "../../tests/support/test-database";
 
 const mocks = vi.hoisted(() => ({ send: vi.fn() }));
@@ -16,7 +16,7 @@ import { retryPaymentEmail } from "./email-history";
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
 let userId = "", debtId = "";
-const payment = { amount: "30", paymentDate: "2020-01-01", paymentMethod: "CASH" as const, referenceNumber: "", notes: "" };
+const payment = { amount: "30", paymentDate: "2020-01-01", paymentMethod: "CASH" as const, transactionId: "", referenceNumber: "", notes: "" };
 
 beforeEach(async () => {
   if (await prisma.user.count()) throw new Error("The disposable test database must not contain a user.");
@@ -89,6 +89,18 @@ describe("payment email outbox", () => {
     const second = await createPayment(prisma, userId, debtId, payment, undefined, true);
     expect((await prisma.emailLog.findUniqueOrThrow({ where: { paymentId: second.id } })).errorMessage).toContain("no email");
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it("records the transaction ID in the email snapshot and accepts legacy snapshots", async () => {
+    mocks.send.mockResolvedValue({ data: { id: "synthetic-txn" }, error: null });
+    const record = await createPayment(prisma, userId, debtId, { ...payment, paymentMethod: "BANK_TRANSFER", transactionId: "TXN-42" }, undefined, true);
+    const log = await prisma.emailLog.findUniqueOrThrow({ where: { paymentId: record.id } });
+    expect(log.snapshot).toMatchObject({ transactionId: "TXN-42" });
+    expect(await processOneEmail(prisma)).toBe(true);
+    expect(mocks.send.mock.calls[0][0].text).toContain("Transaction ID: TXN-42");
+    const legacy = { ...(log.snapshot as Record<string, unknown>) };
+    delete legacy.transactionId;
+    expect(emailSnapshotSchema.safeParse(legacy)).toMatchObject({ success: true, data: { transactionId: "" } });
   });
 
   it("snapshots the shared debt balance without counting voided payments", async () => {
@@ -213,7 +225,7 @@ describe("payment email outbox", () => {
 });
 
 it("escapes dynamic HTML and distinguishes payment directions", () => {
-  const base: EmailSnapshot = { contactName: "<script>", debtTitle: "A & B", debtType: "RECEIVABLE", principal: "100", amount: "30", totalPaid: "30", remaining: "70", currency: "MMK", paymentDate: "2020-01-01", paymentMethod: "CASH", reference: "", notes: "", receiptNumber: "PAY-1", senderName: "Owner", replyTo: "", from: "test@example.invalid", dateFormat: "DD_MM_YYYY" };
+  const base: EmailSnapshot = { contactName: "<script>", debtTitle: "A & B", debtType: "RECEIVABLE", principal: "100", amount: "30", totalPaid: "30", remaining: "70", currency: "MMK", paymentDate: "2020-01-01", paymentMethod: "CASH", transactionId: "", reference: "", notes: "", receiptNumber: "PAY-1", senderName: "Owner", replyTo: "", from: "test@example.invalid", dateFormat: "DD_MM_YYYY" };
   const receivable = paymentReceiptEmail(base);
   expect(receivable.html).toContain("&lt;script&gt;");
   expect(receivable.html).toContain("A &amp; B");

@@ -42,8 +42,8 @@ export function reportDocument(data: ReportDataset, summary: ReportSummary, curr
   };
   if (data.kind === "payments") return {
     title: "Payment history",
-    headers: ["Payment date", "Contact", "Debt", "Type", "Amount", "Method", "Reference"],
-    rows: data.rows.map((r) => [r.paymentDate, r.contactName, r.title, r.debtType, amount(r.amount), paymentMethods[r.paymentMethod], r.referenceNumber ?? ""]),
+    headers: ["Payment date", "Contact", "Debt", "Type", "Amount", "Method", "Transaction ID", "Reference"],
+    rows: data.rows.map((r) => [r.paymentDate, r.contactName, r.title, r.debtType, amount(r.amount), paymentMethods[r.paymentMethod], r.transactionId ?? "", r.referenceNumber ?? ""]),
     metrics,
   };
   const debts = data.rows;

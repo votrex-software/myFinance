@@ -2,8 +2,8 @@
 
 Payment emails are optional and disabled by default. They disclose the
 contact's name, debt title, debt direction, original principal, payment
-amount, totals, balance, date, method, optional reference and notes to Resend
-and to the contact. Ensure the contact's address and disclosure are appropriate
+amount, totals, balance, date, method, transaction ID when present, optional
+reference and notes to Resend and to the contact. Ensure the contact's address and disclosure are appropriate
 before enabling them. Due-date reminders remain in-app only.
 
 ## Resend and DNS

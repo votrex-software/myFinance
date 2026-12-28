@@ -18,7 +18,7 @@ function snapshot(payment: DebtPayment): Prisma.InputJsonObject {
   return {
     amount: payment.amount.toFixed(), currency: payment.currency,
     paymentDate: dateValue(payment.paymentDate), paymentMethod: payment.paymentMethod,
-    referenceNumber: payment.referenceNumber, notes: payment.notes,
+    transactionId: payment.transactionId, referenceNumber: payment.referenceNumber, notes: payment.notes,
     voidedAt: payment.voidedAt?.toISOString() ?? null, updatedAt: payment.updatedAt.toISOString(),
   };
 }
@@ -81,7 +81,7 @@ export async function createPayment(prisma: PrismaClient, userId: string, debtId
     const payment = await tx.debtPayment.create({ data: {
       ...(id ? { id } : {}), debtId, userId, currency: debt.currency, amount: data.amount,
       paymentDate: databaseDate(data.paymentDate), paymentMethod: data.paymentMethod,
-      referenceNumber: data.referenceNumber || null, notes: data.notes || null,
+      transactionId: data.transactionId || null, referenceNumber: data.referenceNumber || null, notes: data.notes || null,
     } });
     const receipt = await issueReceipt(tx, userId, payment.id);
     if (sendEmail) await queuePaymentEmail(tx, userId, payment, receipt);
@@ -101,7 +101,7 @@ export async function updatePayment(prisma: PrismaClient, userId: string, debtId
     await cancelUnsentPaymentEmail(tx, userId, id);
     await tx.debtPayment.update({ where: { id }, data: {
       amount: data.amount, paymentDate: databaseDate(data.paymentDate), paymentMethod: data.paymentMethod,
-      referenceNumber: data.referenceNumber || null, notes: data.notes || null,
+      transactionId: data.transactionId || null, referenceNumber: data.referenceNumber || null, notes: data.notes || null,
       updatedAt: new Date(Math.max(Date.now(), payment.updatedAt.getTime() + 1)),
     } });
     await cancelRemindersIfPaid(tx, userId, debtId);

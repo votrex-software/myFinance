@@ -75,7 +75,7 @@ async function ledger(userId: string, principal = "100", dueDate = "2099-01-01")
   return { contact, debt };
 }
 
-const paymentInput = { amount: "30", paymentDate: "2026-01-02", paymentMethod: "CASH" as const, referenceNumber: "REF-1", notes: "" };
+const paymentInput = { amount: "30", paymentDate: "2026-01-02", paymentMethod: "CASH" as const, transactionId: "REF-TXN-1", referenceNumber: "REF-1", notes: "" };
 
 describe("settings", () => {
   it("creates defaults on first read and retrieves owner-scoped values", async () => {
@@ -179,6 +179,7 @@ describe("settings", () => {
     expect(exported.integrity.digest).toMatch(/^[0-9a-f]{64}$/);
     expect(exported.data.user.email).toBe(user.email);
     expect(exported.data.debtPayments.map((item) => item.id)).toEqual([payment.id]);
+    expect(exported.data.debtPayments[0].transactionId).toBe("REF-TXN-1");
     expect(exported.data.paymentReceipts).toHaveLength(1);
     expect(exported.data.settings?.userId).toBe(user.id);
     const text = JSON.stringify(exported);

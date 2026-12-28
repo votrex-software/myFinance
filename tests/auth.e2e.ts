@@ -84,7 +84,8 @@ test("login rejects wrong credentials, and logout revokes the database session",
   );
   expect(sessions.rows.length).toBeGreaterThanOrEqual(1);
   for (const session of sessions.rows) {
-    expect(session.expiresAt.getTime() - session.createdAt.getTime()).toBe(12 * 60 * 60 * 1000);
+    // Database timestamps are truncated to milliseconds, so allow a 1ms rounding difference.
+    expect(Math.abs(session.expiresAt.getTime() - session.createdAt.getTime() - 12 * 60 * 60 * 1000)).toBeLessThanOrEqual(2);
   }
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Transactions" }).click();

@@ -19,7 +19,7 @@ export type ReportContact = {
 };
 export type ReportPayment = {
   id: string; debtId: string; contactId: string; contactName: string; title: string; debtType: string;
-  amount: string; currency: string; paymentDate: string; paymentMethod: PaymentMethod; referenceNumber: string | null;
+  amount: string; currency: string; paymentDate: string; paymentMethod: PaymentMethod; transactionId: string | null; referenceNumber: string | null;
 };
 
 function reportCte(userId: string, f: ReportFilters, today: string) {
@@ -123,7 +123,7 @@ export async function reportPayments(tx: Prisma.TransactionClient, userId: strin
   return tx.$queryRaw<ReportPayment[]>`${reportCte(userId, f, yangonDate(now))}
     SELECT p."id", d."id" AS "debtId", d."contactId", d.contact_name AS "contactName",
       d."title", d."debtType"::text, p."amount"::text, p."currency", p."paymentDate"::text,
-      p."paymentMethod"::text, p."referenceNumber"
+      p."paymentMethod"::text, p."transactionId", p."referenceNumber"
     FROM "DebtPayment" p JOIN selected d ON d."id" = p."debtId" AND d."userId" = p."userId"
     WHERE p."voidedAt" IS NULL AND (${from}::date IS NULL OR p."paymentDate" >= ${from}::date)
       AND (${to}::date IS NULL OR p."paymentDate" <= ${to}::date)

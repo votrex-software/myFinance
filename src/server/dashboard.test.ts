@@ -45,7 +45,7 @@ async function debt(type: "RECEIVABLE" | "PAYABLE", amount: string, startDate: s
 }
 
 async function pay(id: string, amount: string, date: string) {
-  return createPayment(prisma, userId, id, { amount, paymentDate: date, paymentMethod: "CASH", referenceNumber: "", notes: "" });
+  return createPayment(prisma, userId, id, { amount, paymentDate: date, paymentMethod: "CASH", transactionId: "", referenceNumber: "", notes: "" });
 }
 
 describe("dashboard reporting", () => {

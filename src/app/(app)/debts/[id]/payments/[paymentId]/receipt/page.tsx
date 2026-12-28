@@ -58,6 +58,7 @@ async function PaymentReceipt({ params }: { params: Promise<{ id: string; paymen
         <div><dt className="text-slate-500">Debt</dt><dd className="mt-1 font-medium">{debt.title}</dd></div>
         <div><dt className="text-slate-500">Payment date</dt><dd className="mt-1 font-medium">{formatDateValue(dateValue(payment.paymentDate), settings.dateFormat, settings.timezone)}</dd></div>
         <div><dt className="text-slate-500">Payment method</dt><dd className="mt-1 font-medium">{paymentMethods[payment.paymentMethod]}</dd></div>
+        <div><dt className="text-slate-500">Transaction ID</dt><dd className="mt-1 break-words font-medium">{payment.transactionId || "Not set"}</dd></div>
         <div><dt className="text-slate-500">Reference number</dt><dd className="mt-1 break-words font-medium">{payment.referenceNumber || "Not set"}</dd></div>
         <div><dt className="text-slate-500">Debt currency</dt><dd className="mt-1 font-medium">{payment.currency}</dd></div>
       </dl>

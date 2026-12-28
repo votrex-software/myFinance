@@ -205,6 +205,13 @@ payments, calculated exactly by PostgreSQL; original principal never changes.
 Future-dated payments count immediately. Progress is truncated to two decimal
 places and is capped at 99.99% until the balance is zero.
 
+Each payment can store an external **Transaction ID** (up to 200 characters)
+from a completed bank or mobile-wallet payment. It is required for Bank
+transfer and Mobile wallet payments and optional for Cash and Other. The
+Transaction ID appears on the payment detail, debt payment list, printed
+receipt, payment email, payment history report and exports, and JSON data
+export. A separate Reference number remains optional for every method.
+
 Payment edits retain immutable prior snapshots. Deletion requires confirmation
 and voids the payment rather than removing its history. Voided payments cannot
 be edited or restored, and do not count toward the balance. Existing payments

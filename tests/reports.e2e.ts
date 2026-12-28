@@ -19,8 +19,8 @@ test("reports and exports use the same filters and protect financial data", asyn
   try {
     await pool.query(`INSERT INTO "Contact" ("id", "userId", "name", "contactType", "updatedAt") VALUES ($1, $2, $3, 'PERSONAL', now())`, [contactId, ownerId, '=မြန်မာ "Contact"']);
     await pool.query(`INSERT INTO "Debt" ("id", "userId", "contactId", "debtType", "title", "principalAmount", "currency", "startDate", "dueDate", "updatedAt") VALUES ($1, $2, $3, 'RECEIVABLE', 'Report test debt', 100, 'MMK', '2000-01-01', '2000-01-31', now())`, [debtId, ownerId, contactId]);
-    for (const [amount, date, method, reference] of [["20", "2000-01-10", "BANK_TRANSFER", '=SUM(1,2)'], ["30", "2000-02-01", "CASH", "cash"]]) {
-      await pool.query(`INSERT INTO "DebtPayment" ("id", "debtId", "userId", "currency", "amount", "paymentDate", "paymentMethod", "referenceNumber", "updatedAt") VALUES ($1, $2, $3, 'MMK', $4, $5, $6, $7, now())`, [randomUUID(), debtId, ownerId, amount, date, method, reference]);
+    for (const [amount, date, method, reference, transactionId] of [["20", "2000-01-10", "BANK_TRANSFER", '=SUM(1,2)', "TXN-BANK-REPORT"], ["30", "2000-02-01", "CASH", "cash", ""]]) {
+      await pool.query(`INSERT INTO "DebtPayment" ("id", "debtId", "userId", "currency", "amount", "paymentDate", "paymentMethod", "transactionId", "referenceNumber", "updatedAt") VALUES ($1, $2, $3, 'MMK', $4, $5, $6, $7, $8, now())`, [randomUUID(), debtId, ownerId, amount, date, method, transactionId, reference]);
     }
   } finally {
     await pool.end();
@@ -43,6 +43,8 @@ test("reports and exports use the same filters and protect financial data", asyn
   expect(body).not.toContain('"30 MMK"');
   expect(body).toContain(`"'=မြန်မာ ""Contact"""`);
   expect(body).toContain(`"'=SUM(1,2)"`);
+  expect(body).toContain('"Transaction ID"');
+  expect(body).toContain('"TXN-BANK-REPORT"');
   const pdfResponse = await page.request.get(`/api/reports/payments/pdf?${query}`);
   expect(pdfResponse.status()).toBe(200);
   expect(pdfResponse.headers()["content-type"]).toContain("application/pdf");

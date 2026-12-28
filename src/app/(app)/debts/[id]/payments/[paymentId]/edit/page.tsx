@@ -20,7 +20,7 @@ async function EditPayment({ params }: { params: Promise<{ id: string; paymentId
   const input = {
     id: paymentId, updatedAt: payment.updatedAt.toISOString(), amount: payment.amount.toFixed(),
     paymentDate: dateValue(payment.paymentDate), paymentMethod: payment.paymentMethod,
-    referenceNumber: payment.referenceNumber ?? "", notes: payment.notes ?? "",
+    transactionId: payment.transactionId ?? "", referenceNumber: payment.referenceNumber ?? "", notes: payment.notes ?? "",
   };
   return <div className="py-8"><h1 className="text-3xl font-semibold">Edit payment</h1><PaymentForm key={JSON.stringify(input)} debtId={id} currency={payment.currency} payment={input} /></div>;
 }

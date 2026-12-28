@@ -11,7 +11,7 @@ import { cancelRemindersIfPaid, createReminder, finishReminder, getReminder, lis
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
 let userId = "", debtId = "";
 const custom = { reminderType: "CUSTOM" as const, reminderDate: "2026-07-01", message: "Call" };
-const payment = { amount: "100", paymentDate: "2099-01-01", paymentMethod: "CASH" as const, referenceNumber: "", notes: "" };
+const payment = { amount: "100", paymentDate: "2099-01-01", paymentMethod: "CASH" as const, transactionId: "", referenceNumber: "", notes: "" };
 
 beforeEach(async () => {
   if (await prisma.user.count()) throw new Error("The disposable test database must not contain a user.");

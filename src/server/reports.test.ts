@@ -46,7 +46,7 @@ async function debt(type: "RECEIVABLE" | "PAYABLE", amount: string, startDate: s
   return createDebt(prisma, userId, { contactId, debtType: type, title: `${type} ${amount}`, principalAmount: amount, currency, startDate, dueDate, notes: "" });
 }
 async function pay(id: string, amount: string, date: string, method: "CASH" | "BANK_TRANSFER" = "CASH") {
-  return createPayment(prisma, userId, id, { amount, paymentDate: date, paymentMethod: method, referenceNumber: "ref", notes: "" });
+  return createPayment(prisma, userId, id, { amount, paymentDate: date, paymentMethod: method, transactionId: method === "CASH" ? "" : "BANK-TXN-1", referenceNumber: "ref", notes: "" });
 }
 
 describe("debt reports", () => {
@@ -79,7 +79,7 @@ describe("debt reports", () => {
 
     const bank = { ...filters, method: "BANK_TRANSFER" as const };
     expect(await reportSummary(prisma, userId, bank, now)).toMatchObject({ lent: "100", received: "10", receivableOutstanding: "70", payableOutstanding: "0" });
-    expect((await reportPayments(prisma, userId, bank, 20, 0, now)).map((row) => row.amount)).toEqual(["10"]);
+    expect(await reportPayments(prisma, userId, bank, 20, 0, now)).toMatchObject([{ amount: "10", transactionId: "BANK-TXN-1" }]);
     expect((await reportDebts(prisma, userId, bank, 20, 0, false, now)).map((row) => row.id)).toEqual([receivable.id]);
     expect((await reportDebts(prisma, userId, { ...filters, status: "PAID" }, 20, 0, false, now)).map((row) => row.id)).toEqual([paid.id]);
     expect((await reportSummary(prisma, userId, { ...filters, currency: "USD" }, now)).lent).toBe("500.00");

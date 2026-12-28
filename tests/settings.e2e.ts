@@ -95,6 +95,7 @@ test("manages settings, receipts, security, backup, and about safely", async ({ 
     await expect(app.getByLabel("Payment method")).toHaveValue("BANK_TRANSFER");
     await app.getByRole("textbox", { name: "Amount (MMK)" }).fill("100");
     await app.getByLabel("Payment date").fill("2026-12-25");
+    await app.getByRole("textbox", { name: "Transaction ID (required)" }).fill("TXN-RECEIPT-1");
     await app.getByRole("textbox", { name: "Reference number (optional)" }).fill("receipt-ref");
     await app.getByRole("button", { name: "Save payment" }).click();
     await expect(app.getByRole("heading", { name: "Payment details" })).toBeVisible();
@@ -105,6 +106,7 @@ test("manages settings, receipts, security, backup, and about safely", async ({ 
     await expect(app.getByRole("article")).toContainText("Receipt debt");
     await expect(app.getByRole("article")).toContainText("Yangon, Myanmar");
     await expect(app.getByRole("article")).toContainText("Thank you for your payment");
+    await expect(app.getByRole("article")).toContainText("TXN-RECEIPT-1");
     await expect(app.getByRole("button", { name: "Print receipt" })).toBeVisible();
 
     await page.goto("/settings/payment-receipt");

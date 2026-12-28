@@ -65,7 +65,7 @@ describe("contacts and debts", () => {
     await expect(createDebt(prisma, randomUUID(), input)).rejects.toThrow("contact");
     await expect(updateDebt(prisma, randomUUID(), debt.id, debt.updatedAt.toISOString(), { title: "x", startDate: "2020-01-01", dueDate: "", notes: "" })).rejects.toThrow("not found");
     await expect(prisma.debt.update({ where: { id: debt.id }, data: { principalAmount: "1" } })).rejects.toThrow();
-    const payment = await createPayment(prisma, userId, debt.id, { amount: "1", paymentDate: "2020-01-01", paymentMethod: "CASH", referenceNumber: "", notes: "" });
+    const payment = await createPayment(prisma, userId, debt.id, { amount: "1", paymentDate: "2020-01-01", paymentMethod: "CASH", transactionId: "", referenceNumber: "", notes: "" });
     await voidPayment(prisma, userId, debt.id, payment.id, payment.updatedAt.toISOString(), "");
     await expect(prisma.debt.delete({ where: { id: debt.id } })).rejects.toThrow();
     expect(await deleteDebt(prisma, userId, debt.id)).toBe("archived");
@@ -93,7 +93,7 @@ describe("contacts and debts", () => {
     const debt = await createDebt(prisma, userId, { contactId: contact.id, debtType: "RECEIVABLE", title: "Concurrent", principalAmount: "10", currency: "MMK", startDate: "2026-01-01", dueDate: "", notes: "" });
     const [removal, payment] = await Promise.allSettled([
       deleteDebt(prisma, userId, debt.id),
-      createPayment(prisma, userId, debt.id, { amount: "1", paymentDate: "2026-01-01", paymentMethod: "CASH", referenceNumber: "", notes: "" }),
+      createPayment(prisma, userId, debt.id, { amount: "1", paymentDate: "2026-01-01", paymentMethod: "CASH", transactionId: "", referenceNumber: "", notes: "" }),
     ]);
     expect(removal.status).toBe("fulfilled");
     if (removal.status !== "fulfilled") throw new Error("Debt removal failed.");

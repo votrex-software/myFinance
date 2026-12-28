@@ -39,7 +39,7 @@ export async function queuePaymentEmail(
     principal: debt.principalAmount.toFixed(), amount: payment.amount.toFixed(),
     totalPaid: balance.totalPaid.toFixed(), remaining: balance.remaining.toFixed(),
     currency: debt.currency, paymentDate: dateValue(payment.paymentDate), paymentMethod: payment.paymentMethod,
-    reference: payment.referenceNumber ?? "", notes: payment.notes ?? "", receiptNumber: receipt.receiptNumber,
+    transactionId: payment.transactionId ?? "", reference: payment.referenceNumber ?? "", notes: payment.notes ?? "", receiptNumber: receipt.receiptNumber,
     senderName: settings?.emailSenderDisplayName || debt.user.name,
     replyTo: settings?.emailReplyTo || process.env.EMAIL_REPLY_TO || "",
     from: senderFromAddress(process.env.EMAIL_FROM || "", settings?.emailSenderDisplayName),

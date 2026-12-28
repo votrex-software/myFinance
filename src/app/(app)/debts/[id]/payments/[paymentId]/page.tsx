@@ -33,6 +33,7 @@ async function PaymentDetails({ params }: { params: Promise<{ id: string; paymen
       <div><dt className="text-muted-foreground">Amount</dt><dd className="break-all text-lg font-semibold">{formatAccountAmount(payment.amount.toFixed(), payment.currency)}</dd></div>
       <div><dt className="text-muted-foreground">Payment date</dt><dd>{dateValue(payment.paymentDate)}</dd></div>
       <div><dt className="text-muted-foreground">Payment method</dt><dd>{paymentMethods[payment.paymentMethod]}</dd></div>
+      <div><dt className="text-muted-foreground">Transaction ID</dt><dd className="break-words">{payment.transactionId || "Not set"}</dd></div>
       <div><dt className="text-muted-foreground">Reference number</dt><dd className="break-words">{payment.referenceNumber || "Not set"}</dd></div>
       <div><dt className="text-muted-foreground">Notes</dt><dd className="break-words whitespace-pre-wrap">{payment.notes || "Not set"}</dd></div>
       <div><dt className="text-muted-foreground">Receipt</dt><dd>{receipt ? <Link href={`/debts/${id}/payments/${paymentId}/receipt`} className="font-mono underline">{receipt.receiptNumber}</Link> : "No receipt generated"}</dd></div>

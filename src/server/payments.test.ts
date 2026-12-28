@@ -10,7 +10,7 @@ import { createPayment, getPayment, listPayments, updatePayment, voidPayment } f
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: testDatabaseUrl() }) });
 let userId = "";
 let debtId = "";
-const payment = { amount: "30", paymentDate: "2099-01-01", paymentMethod: "CASH" as const, referenceNumber: "", notes: "" };
+const payment = { amount: "30", paymentDate: "2099-01-01", paymentMethod: "CASH" as const, transactionId: "", referenceNumber: "", notes: "" };
 
 beforeEach(async () => {
   if (await prisma.user.count()) throw new Error("The disposable test database must not contain a user.");
@@ -44,7 +44,7 @@ describe("debt payments", () => {
     let debt = await getDebt(prisma, userId, debtId);
     expect([debt?.totalPaid.toFixed(), debt?.remaining.toFixed(), debt?.progress.toFixed(2), debt?.status]).toEqual(["30", "70", "30.00", "OVERDUE"]);
     expect(debt?.hasPayment).toBe(true);
-    const second = await createPayment(prisma, userId, debtId, { ...payment, amount: "70", paymentMethod: "BANK_TRANSFER" });
+    const second = await createPayment(prisma, userId, debtId, { ...payment, amount: "70", paymentMethod: "BANK_TRANSFER", transactionId: "TXN-BANK-1" });
     debt = await getDebt(prisma, userId, debtId);
     expect([debt?.remaining.toFixed(), debt?.status]).toEqual(["0", "PAID"]);
     expect((await listDebts(prisma, userId, { status: "PAID" })).map((row) => row.id)).toEqual([debtId]);
@@ -99,7 +99,7 @@ describe("debt payments", () => {
 
   it("filters history and validates non-MMK currency precision", async () => {
     const first = await createPayment(prisma, userId, debtId, { ...payment, paymentDate: "2020-06-01" });
-    const second = await createPayment(prisma, userId, debtId, { ...payment, amount: "10", paymentDate: "2021-06-01", paymentMethod: "MOBILE_WALLET" });
+    const second = await createPayment(prisma, userId, debtId, { ...payment, amount: "10", paymentDate: "2021-06-01", paymentMethod: "MOBILE_WALLET", transactionId: "TXN-WALLET-1" });
     expect((await listPayments(prisma, userId, debtId, { from: "2020-01-01", to: "2020-12-31" })).map((row) => row.id)).toEqual([first.id]);
     expect((await listPayments(prisma, userId, debtId, { method: "MOBILE_WALLET" })).map((row) => row.id)).toEqual([second.id]);
     const debt = await prisma.debt.findUniqueOrThrow({ where: { id: debtId } });
@@ -107,6 +107,21 @@ describe("debt payments", () => {
     await expect(createPayment(prisma, userId, usd.id, { ...payment, amount: "0.001" })).rejects.toThrow("precision");
     await createPayment(prisma, userId, usd.id, { ...payment, amount: "1.25" });
     expect((await getDebt(prisma, userId, usd.id))?.remaining.toFixed()).toBe("1.25");
+  });
+
+  it("requires and stores transaction IDs for bank and wallet payments, including revisions", async () => {
+    await expect(createPayment(prisma, userId, debtId, { ...payment, paymentMethod: "BANK_TRANSFER" })).rejects.toThrow("transaction ID");
+    await expect(createPayment(prisma, userId, debtId, { ...payment, paymentMethod: "MOBILE_WALLET", transactionId: "   " })).rejects.toThrow("transaction ID");
+    const created = await createPayment(prisma, userId, debtId, { ...payment, paymentMethod: "BANK_TRANSFER", transactionId: "  BANK-001  " });
+    expect(created.transactionId).toBe("BANK-001");
+    await updatePayment(prisma, userId, debtId, created.id, created.updatedAt.toISOString(), { ...payment, paymentMethod: "BANK_TRANSFER", transactionId: "BANK-002" });
+    const edited = await getPayment(prisma, userId, debtId, created.id);
+    expect(edited?.transactionId).toBe("BANK-002");
+    expect(edited?.revisions[0].snapshot).toMatchObject({ transactionId: "BANK-001" });
+    await voidPayment(prisma, userId, debtId, created.id, edited!.updatedAt.toISOString(), "Duplicate");
+    const voided = await getPayment(prisma, userId, debtId, created.id);
+    expect(voided?.transactionId).toBe("BANK-002");
+    expect(voided?.revisions[0].snapshot).toMatchObject({ transactionId: "BANK-002", voidReason: "Duplicate" });
   });
 
   it("validates amounts and ownership and permits only corrections for archived debts", async () => {

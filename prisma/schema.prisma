@@ -211,6 +211,7 @@ model DebtPayment {
   amount          Decimal               @db.Decimal
   paymentDate     DateTime              @db.Date
   paymentMethod   PaymentMethod
+  transactionId   String?
   referenceNumber String?
   notes           String?
   voidedAt        DateTime?             @db.Timestamptz(3)
